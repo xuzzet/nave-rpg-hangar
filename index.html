@@ -10,10 +10,17 @@
   <div class="app-shell">
 
     <!-- ============ TOPBAR ============ -->
-    <header class="topbar">
+    <header class="topbar terminal-header">
       <div class="topbar-title">
-        <h1>CRIAÇÃO DE NAVE</h1>
-        <p class="subtitle">Terminal de Hangar — Registro e Montagem de Espaçonaves</p>
+        <h1 class="terminal-flicker">CRIAÇÃO DE NAVE — TERMINAL DE HANGAR</h1>
+        <p class="subtitle terminal-code">HGR-SYS / REGISTRY MODE / LOCAL ACCESS</p>
+        <div class="terminal-status-strip" aria-label="Status do terminal">
+          <span class="system-indicator ok"><i></i>STATUS: OPERACIONAL</span>
+          <span class="system-indicator warn"><i></i>SINAL: INSTÁVEL</span>
+          <span class="system-indicator"><i></i>SEGURANÇA: LOCAL</span>
+          <span class="system-indicator ok"><i></i>ENERGIA: ONLINE</span>
+          <span class="system-indicator"><i></i>HORÁRIO LOCAL: <strong id="terminalClock">--:--:--</strong></span>
+        </div>
       </div>
       <div class="topbar-actions">
         <button class="terminal-button" data-action="save">Salvar Nave</button>
@@ -25,25 +32,36 @@
       </div>
     </header>
 
+    <!-- ============ BARRA DE MODOS DE INTERFACE ============ -->
+    <div class="mode-bar" id="modeBar">
+      <span class="mode-bar-label terminal-code">MODOS DE INTERFACE:</span>
+      <button class="terminal-button mode-toggle" data-mode="combat" aria-pressed="false">Ativar Modo Combate</button>
+      <button class="terminal-button mode-toggle warning" data-mode="workshop" aria-pressed="false">Modo Oficina</button>
+      <button class="terminal-button mode-toggle" data-mode="blackmarket" aria-pressed="false">Registro Clandestino</button>
+      <button class="terminal-button mode-toggle" data-mode="sound" aria-pressed="false" id="soundToggleBtn">Som de Terminal: OFF</button>
+      <span class="mode-banner" id="modeBanner" role="status" aria-live="polite"></span>
+    </div>
+
+
     <!-- ============ MAIN GRID (SIDEBAR + CONTENT) ============ -->
     <div class="app-body">
 
       <!-- ===== SIDEBAR / NAV ===== -->
       <nav class="sidebar" id="tabNav">
-        <button class="tab-button active" data-tab="resumo">01 · Resumo</button>
-        <button class="tab-button" data-tab="identidade">02 · Identidade</button>
-        <button class="tab-button" data-tab="pontos">03 · Pontos de Criação</button>
-        <button class="tab-button" data-tab="atributos">04 · Atributos</button>
-        <button class="tab-button" data-tab="derivadas">05 · Estatísticas Derivadas</button>
-        <button class="tab-button" data-tab="armamentos">06 · Armamentos</button>
-        <button class="tab-button" data-tab="escudos">07 · Escudos e Energia</button>
-        <button class="tab-button" data-tab="reservas">08 · Reservas de Sistema</button>
-        <button class="tab-button" data-tab="dobra">09 · Dobra / Hiperespaço</button>
-        <button class="tab-button" data-tab="modificacoes">10 · Modificações</button>
-        <button class="tab-button" data-tab="tripulacao">11 · Tripulação</button>
-        <button class="tab-button" data-tab="combate">12 · Combate Espacial</button>
-        <button class="tab-button" data-tab="historico">13 · Histórico</button>
-        <button class="tab-button" data-tab="final">14 · Resumo Final</button>
+        <button class="tab-button active" data-tab="resumo"><span class="tab-code">SUM</span> Resumo</button>
+        <button class="tab-button" data-tab="identidade"><span class="tab-code">ID</span> Identidade</button>
+        <button class="tab-button" data-tab="pontos"><span class="tab-code">PTS</span> Pontos de Criação</button>
+        <button class="tab-button" data-tab="atributos"><span class="tab-code">ATR</span> Atributos</button>
+        <button class="tab-button" data-tab="derivadas"><span class="tab-code">SYS</span> Estatísticas Derivadas</button>
+        <button class="tab-button" data-tab="armamentos"><span class="tab-code">WPN</span> Armamentos</button>
+        <button class="tab-button" data-tab="escudos"><span class="tab-code">SHD</span> Escudos e Energia</button>
+        <button class="tab-button" data-tab="reservas"><span class="tab-code">PWR</span> Reservas de Sistema</button>
+        <button class="tab-button" data-tab="dobra"><span class="tab-code">DRV</span> Dobra / Hiperespaço</button>
+        <button class="tab-button" data-tab="modificacoes"><span class="tab-code">MOD</span> Modificações</button>
+        <button class="tab-button" data-tab="tripulacao"><span class="tab-code">CRW</span> Tripulação</button>
+        <button class="tab-button" data-tab="combate"><span class="tab-code">CBT</span> Combate Espacial</button>
+        <button class="tab-button" data-tab="historico"><span class="tab-code">HST</span> Histórico</button>
+        <button class="tab-button" data-tab="final"><span class="tab-code">RPT</span> Relatório de Hangar</button>
       </nav>
 
       <!-- ===== CONTENT AREA ===== -->
@@ -92,14 +110,15 @@
         <!-- ===================== ABA 2 — IDENTIDADE ===================== -->
         <section class="tab-panel" id="tab-identidade">
           <h2 class="section-title">Identidade da Nave</h2>
+          <p class="terminal-note">Registro local aguardando entrada do usuário. Nenhum dado será gerado automaticamente.</p>
           <div class="form-grid">
             <div class="input-group">
               <label>Nome da Nave</label>
-              <input type="text" data-field="identity.nome" placeholder="Ex: Andarilha do Vácuo" />
+              <input type="text" data-field="identity.nome" placeholder="Digite o nome da nave." />
             </div>
             <div class="input-group">
               <label>Modelo</label>
-              <input type="text" data-field="identity.modelo" placeholder="Ex: Série YV-2200 modificada" />
+              <input type="text" data-field="identity.modelo" placeholder="Digite o modelo ou tipo de construção." />
             </div>
             <div class="input-group">
               <label>Classe da Nave</label>
@@ -119,19 +138,19 @@
             </div>
             <div class="input-group">
               <label>Fabricante</label>
-              <input type="text" data-field="identity.fabricante" placeholder="Ex: Estaleiros Orbitais do Cinturão" />
+              <input type="text" data-field="identity.fabricante" placeholder="Digite o fabricante, estaleiro ou origem técnica." />
             </div>
             <div class="input-group">
               <label>Origem</label>
-              <input type="text" data-field="identity.origem" placeholder="Ex: Doca abandonada da Borda Exterior" />
+              <input type="text" data-field="identity.origem" placeholder="Digite a origem ou local de procedência." />
             </div>
             <div class="input-group">
               <label>Dono Atual</label>
-              <input type="text" data-field="identity.dono" placeholder="Ex: O grupo / Capitã Vex" />
+              <input type="text" data-field="identity.dono" placeholder="Digite o dono atual ou responsável." />
             </div>
             <div class="input-group">
               <label>Registro / Transponder</label>
-              <input type="text" data-field="identity.registro" placeholder="Ex: TX-49-KORR" />
+              <input type="text" data-field="identity.registro" placeholder="Digite o código de registro, transponder ou identificação falsa." />
             </div>
             <div class="input-group">
               <label>Status Legal</label>
@@ -160,12 +179,12 @@
             </div>
             <div class="input-group">
               <label>Reputação da Nave</label>
-              <input type="text" data-field="identity.reputacao" placeholder="Ex: Conhecida por escapar de bloqueios" />
+              <input type="text" data-field="identity.reputacao" placeholder="Digite manualmente a reputação conhecida da nave." />
             </div>
             <div class="input-group full">
               <label>Descrição Visual</label>
               <textarea data-field="identity.descricaoVisual" rows="4"
-                placeholder="Cor da nave, marcas de batalha, remendos, pinturas antigas, peças improvisadas, emblemas apagados, danos visíveis e modificações externas."></textarea>
+                placeholder="Descreva manualmente pintura, marcas, remendos, danos, peças trocadas e aparência externa."></textarea>
             </div>
           </div>
         </section>
@@ -199,7 +218,7 @@
 
           <div class="form-grid attr-inputs">
             <div class="input-group">
-              <label>Armamento <span class="hint">(10–70)</span></label>
+              <label title="Define ataques, armas instaladas, mira e capacidade ofensiva.">Armamento <span class="hint">(10–70)</span> <span class="tip-mark" title="Define ataques, armas instaladas, mira e capacidade ofensiva.">?</span></label>
               <div class="number-control">
                 <button class="step" data-step="armamento" data-dir="-1">−</button>
                 <input type="number" data-attr="armamento" min="10" max="100" value="10" />
@@ -207,7 +226,7 @@
               </div>
             </div>
             <div class="input-group">
-              <label>Integridade <span class="hint">(10–70)</span></label>
+              <label title="Define a estrutura da nave e sua Integridade Máxima.">Integridade <span class="hint">(10–70)</span> <span class="tip-mark" title="Define a estrutura da nave e sua Integridade Máxima.">?</span></label>
               <div class="number-control">
                 <button class="step" data-step="integridade" data-dir="-1">−</button>
                 <input type="number" data-attr="integridade" min="10" max="100" value="10" />
@@ -215,7 +234,7 @@
               </div>
             </div>
             <div class="input-group">
-              <label>Energia <span class="hint">(10–70)</span></label>
+              <label title="Define escudos, reservas, cargas de dobra e estabilidade de sistemas.">Energia <span class="hint">(10–70)</span> <span class="tip-mark" title="Define escudos, reservas, cargas de dobra e estabilidade de sistemas.">?</span></label>
               <div class="number-control">
                 <button class="step" data-step="energia" data-dir="-1">−</button>
                 <input type="number" data-attr="energia" min="10" max="100" value="10" />
@@ -223,7 +242,7 @@
               </div>
             </div>
             <div class="input-group">
-              <label>Manobrabilidade <span class="hint">(10–70)</span></label>
+              <label title="Define pilotagem, evasão, perseguição e tripulação ideal.">Manobrabilidade <span class="hint">(10–70)</span> <span class="tip-mark" title="Define pilotagem, evasão, perseguição e tripulação ideal.">?</span></label>
               <div class="number-control">
                 <button class="step" data-step="manobrabilidade" data-dir="-1">−</button>
                 <input type="number" data-attr="manobrabilidade" min="10" max="100" value="10" />
@@ -278,6 +297,7 @@
         <!-- ===================== ABA 5 — ESTATÍSTICAS DERIVADAS ===================== -->
         <section class="tab-panel" id="tab-derivadas">
           <h2 class="section-title">Estatísticas Derivadas</h2>
+          <p class="terminal-note">Dados de casco calculados a partir da Integridade. Escudos calculados a partir da Energia. Tripulação ideal calculada pela Manobrabilidade.</p>
           <div class="card-grid three">
             <div class="stat-card big"><span>Integridade Máxima</span><strong id="dIntMax">20</strong><em>Integridade × 2</em></div>
             <div class="stat-card big"><span>Escudo Máximo</span><strong id="dEscMax">30</strong><em>Energia × 3</em></div>
@@ -292,6 +312,7 @@
         <!-- ===================== ABA 6 — ARMAMENTOS ===================== -->
         <section class="tab-panel" id="tab-armamentos">
           <h2 class="section-title">Armamentos</h2>
+          <p class="terminal-note">Armamentos limitados pelo valor de Armamento. Cadastre cada arma manualmente.</p>
           <div class="inline-info">
             <div class="badge" id="weaponLimitInfo">Limite: 1 arma · até Qualidade Boa</div>
             <div class="badge" id="weaponCount">Instalados: 0 / 1</div>
@@ -451,6 +472,7 @@
         <!-- ===================== ABA 10 — MODIFICAÇÕES ===================== -->
         <section class="tab-panel" id="tab-modificacoes">
           <h2 class="section-title">Modificações</h2>
+          <p class="terminal-note">Modificações limitadas pela Integridade. Cadastre cada módulo manualmente.</p>
           <div class="inline-info">
             <div class="badge" id="modSlotsInfo">Espaços Usados: 0 / 1</div>
             <div class="badge" id="modExtraInfo">Extras: 0</div>
@@ -504,6 +526,7 @@
         <!-- ===================== ABA 11 — TRIPULAÇÃO ===================== -->
         <section class="tab-panel" id="tab-tripulacao">
           <h2 class="section-title">Tripulação</h2>
+          <p class="terminal-note">Tripulação ideal calculada pela Manobrabilidade. Cadastre cada tripulante manualmente.</p>
           <div class="card-grid four">
             <div class="stat-card"><span>Tripulação Ideal</span><strong id="crewIdeal">4</strong></div>
             <div class="stat-card"><span>Tripulação Atual</span><strong id="crewCurrent">0</strong></div>
@@ -607,14 +630,15 @@
         <!-- ===================== ABA 13 — HISTÓRICO ===================== -->
         <section class="tab-panel" id="tab-historico">
           <h2 class="section-title">Histórico</h2>
+          <p class="terminal-note">Histórico manual. Nenhum dado será gerado automaticamente.</p>
           <div class="form-grid">
-            <div class="input-group full"><label>História da Nave</label><textarea data-field="history.historia" rows="3" placeholder="Qual sistema da nave funciona por pura teimosia?"></textarea></div>
+            <div class="input-group full"><label>História da Nave</label><textarea data-field="history.historia" rows="3" placeholder="Escreva manualmente a história da nave, antigos donos, dívidas, batalhas e segredos."></textarea></div>
             <div class="input-group full"><label>Como foi adquirida</label><textarea data-field="history.adquirida" rows="2" placeholder="Que crime ela presenciou?"></textarea></div>
             <div class="input-group full"><label>Dono anterior</label><textarea data-field="history.donoAnterior" rows="2" placeholder="Quem quer essa nave de volta?"></textarea></div>
             <div class="input-group full"><label>Batalhas marcantes</label><textarea data-field="history.batalhas" rows="2"></textarea></div>
             <div class="input-group full"><label>Dívidas associadas</label><textarea data-field="history.dividas" rows="2"></textarea></div>
             <div class="input-group full"><label>Inimigos interessados na nave</label><textarea data-field="history.inimigos" rows="2"></textarea></div>
-            <div class="input-group full"><label>Modificações ilegais</label><textarea data-field="history.modIlegais" rows="2" placeholder="Qual peça dela foi roubada?"></textarea></div>
+            <div class="input-group full"><label>Modificações ilegais</label><textarea data-field="history.modIlegais" rows="2" placeholder="Liste manualmente modificações ilegais, ocultas ou não registradas."></textarea></div>
             <div class="input-group full"><label>Segredos escondidos</label><textarea data-field="history.segredos" rows="2"></textarea></div>
             <div class="input-group full"><label>Problemas mecânicos recorrentes</label><textarea data-field="history.problemas" rows="2" placeholder="Qual planeta ainda reconhece seu transponder?"></textarea></div>
             <div class="input-group full"><label>Ganchos de aventura</label><textarea data-field="history.ganchos" rows="2"></textarea></div>
@@ -623,9 +647,10 @@
 
         <!-- ===================== ABA 14 — RESUMO FINAL ===================== -->
         <section class="tab-panel" id="tab-final">
-          <h2 class="section-title">Resumo Final</h2>
+          <h2 class="section-title">Relatório de Hangar</h2>
+          <p class="terminal-note">Resumo baseado apenas nos dados preenchidos. Nenhuma informação é gerada automaticamente.</p>
           <div class="action-row">
-            <button class="terminal-button" id="copySummaryBtn">Copiar Resumo da Nave</button>
+            <button class="terminal-button" id="copySummaryBtn">Copiar Relatório de Hangar</button>
           </div>
           <pre id="finalSummary" class="summary-box"></pre>
         </section>

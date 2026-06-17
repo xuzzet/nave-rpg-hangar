@@ -53,7 +53,15 @@ function createDefaultState() {
       historia: "", adquirida: "", donoAnterior: "", batalhas: "", dividas: "",
       inimigos: "", modIlegais: "", segredos: "", problemas: "", ganchos: ""
     },
-    logs: []
+    logs: [],
+    // estado exclusivo de interface (não altera regras nem gera conteúdo)
+    ui: {
+      activeTab: "resumo",
+      combatMode: false,
+      workshopMode: false,
+      blackMarketMode: false,
+      soundEnabled: false
+    }
   };
 }
 
@@ -190,6 +198,7 @@ function consumeTempPercent(kind) {
    tempKind opcional ("maneuver" | "armament") aplica e consome bônus de reserva. */
 function rollD20WithModifier(modifier, label, tempKind) {
   const die = rollDie(20);
+  playRollSound();
   let raw = die + modifier;
   let bonusNote = "";
   const pct = tempKind ? consumeTempPercent(tempKind) : 0;
@@ -244,11 +253,17 @@ function applyDamage(amount) {
   }
   c.escudo = Math.max(0, c.escudo);
   addLog(`Dano de ${amount} aplicado. Escudo: ${c.escudo}, Integridade: ${c.integridade}.`, "dmg");
-  if (c.escudo === 0) addLog("ALERTA: Escudo colapsado!", "warn");
+  if (c.escudo === 0) addLog("ALERTA SHD-00: escudos em 0.", "shield");
   const intMax = calculateDerivedStats().integridadeMax;
-  if (c.integridade === 0) addLog("ALERTA: Integridade chegou a 0. Nave incapacitada!", "warn");
-  else if (intMax > 0 && c.integridade / intMax < 0.30) addLog("ALERTA: Integridade cr\u00edtica (abaixo de 30%).", "warn");
+  if (c.integridade === 0) addLog("ALERTA HULL-00: Integridade chegou a 0. Nave incapacitada.", "danger");
+  else if (intMax > 0 && c.integridade / intMax < 0.30) addLog("ALERTA HULL-CRIT: Integridade abaixo de 30%.", "warning");
   renderAll();
+  // feedback visual: painéis piscam ao receber dano
+  flashElement(document.getElementById("cbShFill"), "flash-blue");
+  flashElement(document.getElementById("shieldFill"), "flash-blue");
+  if (getIntegrityStatus().className === "danger") {
+    flashElement(document.getElementById("cbIntFill"), "flash-danger");
+  }
 }
 
 /* repairIntegrity — repara integridade sem ultrapassar o máximo */
@@ -331,9 +346,10 @@ function spendSystemReserve(effect) {
       break;
     default: detail = "";
   }
-  addLog(`Reserva de Sistema usada: ${effect}. ${detail} (Restam ${shipState.current.reservas})`);
+  addLog(`Reserva de Sistema usada: ${effect}. ${detail} (Restam ${shipState.current.reservas})`, "system");
   toast(`Reserva usada: ${effect}`, "success");
   renderAll();
+  flashElement(document.getElementById("reserveFill"), "flash-pulse");
 }
 
 /* restoreSystemReserves — restaura reservas atuais ao máximo (manutenção) */
@@ -383,9 +399,10 @@ function executeNormalHyperjump() {
   shipState.current.cargasDobra -= 1;
   shipState.warp.prepProgress = 0;
   shipState.warp.requiredPrep = 3; // restaura o custo padrão após o salto
-  addLog(`Salto hiperespacial executado para "${shipState.warp.destino || "destino desconhecido"}". 1 Carga de Dobra consumida. Restam ${shipState.current.cargasDobra}.`, "roll");
+  addLog(`Salto hiperespacial executado para "${shipState.warp.destino || "destino desconhecido"}". 1 Carga de Dobra consumida. Restam ${shipState.current.cargasDobra}.`, "hyperdrive");
   toast("Salto Normal executado.", "success");
   renderAll();
+  flashElement(document.getElementById("tab-dobra").querySelector(".card-grid"), "flash-blue");
 }
 
 /* executeDesperateHyperjump — consome 2 cargas e registra risco */
@@ -507,8 +524,8 @@ function renderWeapons() {
       const pen = calculateCrewPenalty().penalty;
       let out = `ATAQUE (${w.nome || "arma"}): 1d20(${die}) + Mente(${w.menteOperador}) + Arm(${armBonus}) + Mira(${w.bonusMira}) - Pen(${w.penalidade})${bonusNote} = ${raw}`;
       if (pen > 0) out += ` → tripulação -${pen}% → ${finalTotal}`;
-      node.querySelector("[data-weapon-result]").textContent = out;
-      addLog(out, "roll");
+      animateRollResult(node.querySelector("[data-weapon-result]"), out);
+      addLog(out, "weapon");
       if (pct > 0) renderAll();
     });
     node.querySelector("[data-roll-damage]").addEventListener("click", () => {
@@ -528,8 +545,8 @@ function renderWeapons() {
       const res = rollDice(expr);
       const rule = WEAPON_RULES[w.tipo] ? ` | ${WEAPON_RULES[w.tipo]}` : "";
       const out = `DANO (${w.nome || "arma"}): ${expr}${bonusNote} → ${res.text}${rule}`;
-      node.querySelector("[data-weapon-result]").textContent = out;
-      addLog(out, "dmg");
+      animateRollResult(node.querySelector("[data-weapon-result]"), out);
+      addLog(out, "damage");
     });
     list.appendChild(node);
   });
@@ -546,7 +563,7 @@ function renderArmamentInfo() {
   alertBox.innerHTML = "";
   if (lim.limit !== 99 && count > lim.limit) {
     counter.classList.add("over");
-    alertBox.appendChild(makeAlert("danger", `Limite de armamentos excedido (${count}/${lim.limit}). Reduza armas ou aumente o Armamento.`));
+    alertBox.appendChild(makeAlert("danger", `ALERTA WPN-LIMIT: armamentos instalados acima do limite permitido (${count}/${lim.limit}).`));
   } else {
     counter.classList.remove("over");
   }
@@ -557,7 +574,7 @@ function renderArmamentInfo() {
       const idx = WEAPON_QUALITY_ORDER.indexOf(w.qualidade);
       if (idx > maxIdx) {
         alertBox.appendChild(makeAlert("warning",
-          `"${w.nome || "Arma"}" tem qualidade ${w.qualidade}, acima do permitido (${lim.quality}) para este Armamento.`));
+          `ALERTA WPN-QUAL: "${w.nome || "Arma"}" tem qualidade ${w.qualidade}, acima do permitido (${lim.quality}).`));
       }
     });
   }
@@ -633,7 +650,7 @@ function renderModInfo() {
   const box = document.getElementById("modAlert");
   box.innerHTML = "";
   if (usados > total) {
-    box.appendChild(makeAlert("danger", "Capacidade de modificação excedida."));
+    box.appendChild(makeAlert("danger", `ALERTA MOD-OVER: espaços de modificação excedidos (${usados}/${total}).`));
   }
 }
 
@@ -694,7 +711,7 @@ function renderCrewRoleWarn() {
   const box = document.getElementById("crewRoleWarn");
   box.innerHTML = "";
   if (faltando.length) {
-    box.appendChild(makeAlert("warning", "Funções essenciais ausentes: " + faltando.join(", ") + "."));
+    box.appendChild(makeAlert("warning", "ALERTA CRW-ROLE: funções essenciais ausentes — " + faltando.join(", ") + "."));
   }
 }
 
@@ -719,7 +736,27 @@ function clearLog() {
   saveSilent();
 }
 
-/* renderLog — desenha o log de combate/sistema */
+/* getLogCode — retorna o código curto fixo correspondente ao tipo do log */
+function getLogCode(type) {
+  const map = {
+    "": "SYS", system: "SYS",
+    combat: "CBT", cbt: "CBT",
+    warning: "WRN", warn: "WRN",
+    danger: "DNG",
+    success: "OK", ok: "OK",
+    roll: "ROL",
+    hyperdrive: "DRV", drv: "DRV",
+    repair: "RPR", rpr: "RPR",
+    weapon: "WPN", wpn: "WPN",
+    crew: "CRW", crw: "CRW",
+    modification: "MOD", mod: "MOD",
+    shield: "SHD", shd: "SHD",
+    damage: "DMG", dmg: "DMG"
+  };
+  return map[type] || "SYS";
+}
+
+/* renderLog — desenha o log de combate/sistema como console técnico */
 function renderLog() {
   const box = document.getElementById("combatLog");
   if (!box) return;
@@ -727,7 +764,7 @@ function renderLog() {
   shipState.logs.forEach(l => {
     const div = document.createElement("div");
     div.className = "log-line " + (l.type || "");
-    div.innerHTML = `<span class="log-time">[${l.time}]</span> ${escapeHtml(l.message)}`;
+    div.innerHTML = `<span class="log-time">[${l.time}]</span><span class="log-code">[${getLogCode(l.type)}]</span> ${escapeHtml(l.message)}`;
     box.appendChild(div);
   });
 }
@@ -739,8 +776,8 @@ function renderLog() {
 /* saveShip — salva a nave no LocalStorage com aviso */
 function saveShip() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(shipState));
-  toast("Nave salva no navegador.", "success");
-  addLog("Nave salva no navegador (LocalStorage).");
+  toast("Registro salvo.", "success");
+  addLog("Registro salvo (LocalStorage).", "system");
 }
 
 /* saveSilent — salva sem aviso (usado em edições automáticas) */
@@ -783,7 +820,7 @@ function exportShipJSON() {
   a.download = `${nome}.json`;
   a.click();
   URL.revokeObjectURL(url);
-  toast("JSON exportado.", "success");
+  toast("Arquivo de nave exportado.", "success");
 }
 
 /* importShipJSON — importa a nave de um arquivo JSON */
@@ -795,8 +832,8 @@ function importShipJSON(file) {
       shipState = mergeState(createDefaultState(), JSON.parse(e.target.result));
       bindAllToState();
       renderAll();
-      toast("Nave importada.", "success");
-      addLog("Nave importada de arquivo JSON.");
+      toast("Arquivo de nave importado.", "success");
+      addLog("Nave importada de arquivo JSON.", "system");
     } catch (err) {
       toast("Arquivo JSON inválido.", "danger");
     }
@@ -819,60 +856,77 @@ function mergeState(base, loaded) {
    RESUMO FINAL
    -------------------------------------------------- */
 
-/* generateShipSummary — gera o texto completo do resumo da nave */
+/* generateShipSummary — gera o relatório técnico de hangar (apenas dados preenchidos) */
 function generateShipSummary() {
   const s = shipState;
   const d = calculateDerivedStats();
   const cp = calculateCrewPenalty();
+  const dash = (v) => (v === "" || v === null || v === undefined ? "—" : v);
+
   const armas = s.weapons.length
     ? s.weapons.map(w => `- ${w.nome || "Arma"} (${w.tipo}, ${w.qualidade}) Dano: ${w.dadosDano || w.danoBase || "—"} [${w.estado}]`).join("\n")
-    : "- Nenhum armamento instalado";
+    : "- Nenhum armamento cadastrado pelo usuário.";
   const mods = s.modifications.length
     ? s.modifications.map(m => `- ${m.nome || "Modificação"} (${m.tipo}, ${m.legalidade}) Espaços: ${m.espacos} [${m.estado}]`).join("\n")
-    : "- Nenhuma modificação instalada";
-  const hist = s.history.historia || "Sem histórico registrado.";
+    : "- Nenhuma modificação cadastrada pelo usuário.";
+  const trip = s.crew.length
+    ? s.crew.map(c => `- ${c.nome || "Tripulante"} (${c.funcao}) [${c.estado}]`).join("\n")
+    : "- Nenhum tripulante cadastrado pelo usuário.";
+  const hist = s.history.historia ? s.history.historia : "Nenhum histórico preenchido pelo usuário.";
 
   return (
-`NAVE: ${s.identity.nome || "—"}
-CLASSE: ${s.identity.classe || "—"}
-DONO: ${s.identity.dono || "—"}
-STATUS LEGAL: ${s.identity.statusLegal || "—"}
-ESTADO: ${s.identity.estadoGeral || "—"}
+`[HANGAR LOCAL / REGISTRO MANUAL]
 
-ATRIBUTOS:
-Armamento: ${s.attributes.armamento}
-Integridade: ${s.attributes.integridade}
-Energia: ${s.attributes.energia}
-Manobrabilidade: ${s.attributes.manobrabilidade}
+NAVE: ${dash(s.identity.nome)}
+MODELO: ${dash(s.identity.modelo)}
+CLASSE: ${dash(s.identity.classe)}
+DONO: ${dash(s.identity.dono)}
+TRANSPONDER: ${dash(s.identity.registro)}
+STATUS LEGAL: ${dash(s.identity.statusLegal)}
+ESTADO GERAL: ${dash(s.identity.estadoGeral)}
 
-DEFESA:
-Integridade: ${s.current.integridade}/${d.integridadeMax}
-Escudo: ${s.current.escudo}/${d.escudoMax}
-Reservas de Sistema: ${s.current.reservas}/${d.reservasMax}
-Cargas de Dobra: ${s.current.cargasDobra}/${d.cargasMax}
+[ATRIBUTOS PRINCIPAIS]
+ARMAMENTO: ${s.attributes.armamento}
+INTEGRIDADE: ${s.attributes.integridade}
+ENERGIA: ${s.attributes.energia}
+MANOBRABILIDADE: ${s.attributes.manobrabilidade}
 
-OPERAÇÃO:
-Tripulação Ideal: ${cp.crewIdeal}
-Tripulação Atual: ${cp.atual}
-Penalidade por Tripulação Insuficiente: ${cp.penalty}%
+[DEFESA]
+INTEGRIDADE: ${s.current.integridade}/${d.integridadeMax}
+ESCUDOS: ${s.current.escudo}/${d.escudoMax}
+ESCUDO EXTRA: ${s.current.escudoExtra}
 
-ARMAMENTOS:
+[SISTEMAS]
+RESERVAS: ${s.current.reservas}/${d.reservasMax}
+CARGAS DE DOBRA: ${s.current.cargasDobra}/${d.cargasMax}
+NÚCLEOS DE DOBRA: ${s.warp.nucleos}
+USOS DO NÚCLEO ATUAL: ${s.warp.usosNucleo}
+
+[OPERAÇÃO]
+TRIPULAÇÃO IDEAL: ${cp.crewIdeal}
+TRIPULAÇÃO ATIVA: ${cp.atual}
+PENALIDADE: -${cp.penalty}%
+
+[ARMAMENTOS INSTALADOS]
 ${armas}
 
-MODIFICAÇÕES:
+[MODIFICAÇÕES INSTALADAS]
 ${mods}
 
-HISTÓRICO:
+[TRIPULAÇÃO]
+${trip}
+
+[HISTÓRICO MANUAL]
 ${hist}`
   );
 }
 
-/* copyShipSummary — copia o resumo para a área de transferência */
+/* copyShipSummary — copia o relatório de hangar para a área de transferência */
 function copyShipSummary() {
   const text = generateShipSummary();
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(
-      () => toast("Resumo copiado para a área de transferência.", "success"),
+      () => toast("Relatório de hangar copiado.", "success"),
       () => fallbackCopy(text)
     );
   } else {
@@ -901,6 +955,9 @@ function switchTab(tabId) {
   const btn = document.querySelector(`.tab-button[data-tab="${tabId}"]`);
   if (panel) panel.classList.add("active");
   if (btn) btn.classList.add("active");
+  shipState.ui.activeTab = tabId;
+  playClickSound();
+  saveSilent();
   if (window.innerWidth <= 720) window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -1037,13 +1094,14 @@ function renderPointsAlerts(cp) {
   const box = document.getElementById("pointsAlerts");
   box.innerHTML = "";
   const a = shipState.attributes;
-  if (cp.restantes < 0) box.appendChild(makeAlert("danger", `Pontos usados ultrapassam o limite disponível em ${Math.abs(cp.restantes)}.`));
+  if (cp.restantes < 0) box.appendChild(makeAlert("danger", `ALERTA PTS-OVER: distribuição excede os Pontos de Nave disponíveis em ${Math.abs(cp.restantes)}.`));
   ["armamento", "integridade", "energia", "manobrabilidade"].forEach(k => {
-    if (a[k] < 10) box.appendChild(makeAlert("danger", `${cap(k)} está abaixo de 10 (valor mínimo).`));
-    if (a[k] > 70) box.appendChild(makeAlert("warning", `${cap(k)}: Valor acima do limite inicial. Permitido apenas com autorização do Mestre.`));
+    if (a[k] < 10) box.appendChild(makeAlert("danger", `ALERTA ATR-MIN: ${cap(k)} não pode começar abaixo de 10.`));
+    if (a[k] > 70 && a[k] <= 100) box.appendChild(makeAlert("warning", `ALERTA ATR-LIMIT: ${cap(k)} acima do limite inicial de criação (70).`));
+    if (a[k] > 100) box.appendChild(makeAlert("danger", `ALERTA ATR-MAX: ${cap(k)} não pode ultrapassar 100.`));
   });
   if (cp.restantes === 0 && a.armamento >= 10 && a.integridade >= 10 && a.energia >= 10 && a.manobrabilidade >= 10)
-    box.appendChild(makeAlert("success", "Distribuição de pontos completa e válida."));
+    box.appendChild(makeAlert("success", "PTS-OK: distribuição de pontos completa e válida."));
 }
 
 /* renderShieldBar — barra + estado do escudo */
@@ -1118,6 +1176,246 @@ function toast(msg, type) {
   el.className = "toast show " + (type || "");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { el.className = "toast " + (type || ""); }, 2800);
+  // som opcional de feedback (apenas se habilitado)
+  if (type === "danger") playErrorSound();
+  else if (type === "success") playSuccessSound();
+  else if (type === "warning") playAlertSound();
+}
+
+/* showToast — alias semântico exigido pela interface (tipos: success, warning, danger, system) */
+function showToast(message, type) {
+  toast(message, type || "system");
+}
+
+/* --------------------------------------------------
+   IMERSÃO DE INTERFACE (sem geração de conteúdo)
+   Apenas apresentação, estados objetivos e feedback.
+   -------------------------------------------------- */
+
+/* updateTerminalClock — atualiza o relógio do terminal (somente hora local) */
+function updateTerminalClock() {
+  const el = document.getElementById("terminalClock");
+  if (el) el.textContent = new Date().toLocaleTimeString("pt-BR");
+}
+
+/* ----- MODOS DE INTERFACE (apenas visuais) ----- */
+
+/* applyUiModes — reflete os modos ativos no <body> e botões */
+function applyUiModes() {
+  document.body.classList.toggle("combat-mode", shipState.ui.combatMode);
+  document.body.classList.toggle("workshop-mode", shipState.ui.workshopMode);
+  document.body.classList.toggle("blackmarket-mode", shipState.ui.blackMarketMode);
+
+  setModeButton("combat", shipState.ui.combatMode);
+  setModeButton("workshop", shipState.ui.workshopMode);
+  setModeButton("blackmarket", shipState.ui.blackMarketMode);
+
+  const sndBtn = document.getElementById("soundToggleBtn");
+  if (sndBtn) {
+    sndBtn.textContent = "Som de Terminal: " + (shipState.ui.soundEnabled ? "ON" : "OFF");
+    sndBtn.classList.toggle("active", shipState.ui.soundEnabled);
+    sndBtn.setAttribute("aria-pressed", String(shipState.ui.soundEnabled));
+  }
+
+  const banner = document.getElementById("modeBanner");
+  if (banner) {
+    if (shipState.ui.combatMode) banner.textContent = "PROTOCOLO VISUAL DE COMBATE ATIVO.";
+    else if (shipState.ui.workshopMode) banner.textContent = "MODO OFICINA ATIVO — ACESSO LOCAL.";
+    else if (shipState.ui.blackMarketMode) banner.textContent = "REGISTRO CLANDESTINO — ACESSO LOCAL NÃO CERTIFICADO.";
+    else banner.textContent = "";
+  }
+  renderBlackMarketWarnings();
+}
+
+function setModeButton(mode, active) {
+  const btn = document.querySelector(`.mode-toggle[data-mode="${mode}"]`);
+  if (!btn) return;
+  btn.classList.toggle("active", active);
+  btn.setAttribute("aria-pressed", String(active));
+  if (mode === "combat") btn.textContent = active ? "Modo Combate: ATIVO" : "Ativar Modo Combate";
+  if (mode === "workshop") btn.textContent = active ? "Modo Oficina: ATIVO" : "Modo Oficina";
+  if (mode === "blackmarket") btn.textContent = active ? "Registro Clandestino: ATIVO" : "Registro Clandestino";
+}
+
+/* toggleCombatMode — alterna o modo combate (exclui Oficina) */
+function toggleCombatMode() {
+  shipState.ui.combatMode = !shipState.ui.combatMode;
+  if (shipState.ui.combatMode) shipState.ui.workshopMode = false;
+  addLog(shipState.ui.combatMode ? "Modo Terminal de Combate ativado." : "Modo Terminal de Combate desativado.", "system");
+  applyUiModes();
+  saveSilent();
+}
+
+/* toggleWorkshopMode — alterna o modo oficina (exclui Combate) */
+function toggleWorkshopMode() {
+  shipState.ui.workshopMode = !shipState.ui.workshopMode;
+  if (shipState.ui.workshopMode) shipState.ui.combatMode = false;
+  addLog(shipState.ui.workshopMode ? "Modo Oficina ativado." : "Modo Oficina desativado.", "system");
+  applyUiModes();
+  saveSilent();
+}
+
+/* toggleBlackMarketMode — alterna o modo registro clandestino */
+function toggleBlackMarketMode() {
+  shipState.ui.blackMarketMode = !shipState.ui.blackMarketMode;
+  addLog(shipState.ui.blackMarketMode ? "Modo Registro Clandestino ativado." : "Modo Registro Clandestino desativado.", "system");
+  applyUiModes();
+  saveSilent();
+}
+
+/* renderBlackMarketWarnings — avisos fixos/genéricos do modo clandestino (sem dados) */
+function renderBlackMarketWarnings() {
+  const panel = document.getElementById("tab-identidade");
+  if (!panel) return;
+  let box = panel.querySelector(".blackmarket-warns");
+  if (!shipState.ui.blackMarketMode) {
+    if (box) box.remove();
+    return;
+  }
+  if (!box) {
+    box = document.createElement("div");
+    box.className = "blackmarket-warns";
+    box.innerHTML =
+      "<div>ACESSO LOCAL NÃO CERTIFICADO.</div>" +
+      "<div>VERIFIQUE TRANSPONDER MANUALMENTE.</div>" +
+      "<div>MODIFICAÇÕES DEVEM SER DECLARADAS PELO USUÁRIO.</div>" +
+      "<div>LEGALIDADE BASEADA APENAS NOS CAMPOS PREENCHIDOS.</div>";
+    const title = panel.querySelector(".section-title");
+    title.insertAdjacentElement("afterend", box);
+  }
+}
+
+/* ----- SOM DE TERMINAL (Web Audio API, sem arquivos externos) ----- */
+let audioCtx = null;
+function getAudioCtx() {
+  if (!shipState.ui.soundEnabled) return null;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  } catch (e) {
+    return null; // navegador bloqueou áudio: não gerar erro
+  }
+}
+
+/* playBeep — toca um bip curto e discreto */
+function playBeep(freq, durationMs, typeWave) {
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  try {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = typeWave || "square";
+    osc.frequency.value = freq;
+    gain.gain.value = 0.04;
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    const now = ctx.currentTime;
+    osc.start(now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + durationMs / 1000);
+    osc.stop(now + durationMs / 1000);
+  } catch (e) { /* ignora falhas de áudio */ }
+}
+function playClickSound()   { playBeep(420, 60, "square"); }
+function playSuccessSound()  { playBeep(660, 90, "triangle"); }
+function playAlertSound()    { playBeep(300, 140, "sawtooth"); }
+function playErrorSound()    { playBeep(160, 180, "sawtooth"); }
+function playRollSound()     { playBeep(520, 70, "square"); }
+
+/* toggleTerminalSound — liga/desliga sons de interface */
+function toggleTerminalSound() {
+  shipState.ui.soundEnabled = !shipState.ui.soundEnabled;
+  applyUiModes();
+  if (shipState.ui.soundEnabled) { getAudioCtx(); playClickSound(); }
+  addLog(shipState.ui.soundEnabled ? "Som de terminal ativado." : "Som de terminal desativado.", "system");
+  saveSilent();
+}
+
+/* ----- ESTADOS VISUAIS OBJETIVOS (derivados só dos números) ----- */
+
+function getIntegrityStatus() {
+  const max = calculateDerivedStats().integridadeMax;
+  const cur = shipState.current.integridade;
+  const pct = max > 0 ? (cur / max) * 100 : 0;
+  if (cur <= 0) return { label: "INCAPACITADA", className: "danger", description: "Integridade atual em 0." };
+  if (pct < 30) return { label: "CRÍTICA", className: "danger", description: "Integridade abaixo de 30%." };
+  if (pct <= 70) return { label: "DANIFICADA", className: "warning", description: "Integridade entre 30% e 70%." };
+  return { label: "ESTÁVEL", className: "stable", description: "Integridade acima de 70%." };
+}
+
+function getShieldStatus() {
+  const max = calculateDerivedStats().escudoMax;
+  const cur = shipState.current.escudo;
+  const pct = max > 0 ? (cur / max) * 100 : 0;
+  if (cur <= 0) return { label: "COLAPSADOS", className: "danger", description: "Escudos em 0." };
+  if (pct < 30) return { label: "FALHANDO", className: "danger", description: "Escudos abaixo de 30%." };
+  if (pct <= 70) return { label: "OSCILANDO", className: "warning", description: "Escudos entre 30% e 70%." };
+  return { label: "NOMINAIS", className: "stable", description: "Escudos acima de 70%." };
+}
+
+function getEnergyStatus() {
+  const e = shipState.attributes.energia;
+  if (e <= 0) return { label: "SEM ENERGIA", className: "danger", description: "Energia em 0." };
+  if (e < 30) return { label: "BAIXA", className: "warning", description: "Energia abaixo de 30." };
+  if (e < 70) return { label: "ESTÁVEL", className: "stable", description: "Energia entre 30 e 69." };
+  return { label: "ALTA", className: "stable", description: "Energia 70 ou mais." };
+}
+
+function getHyperdriveStatus() {
+  if (shipState.warp.hiperdriveFuncional !== "Sim") return { label: "INOPERANTE", className: "danger", description: "Hiperdrive não funcional." };
+  if (shipState.current.cargasDobra <= 0) return { label: "SEM CARGAS", className: "warning", description: "Cargas de Dobra esgotadas." };
+  return { label: "PRONTO", className: "stable", description: "Cargas de Dobra disponíveis." };
+}
+
+function getCrewStatus() {
+  const cp = calculateCrewPenalty();
+  if (cp.faltando <= 0) return { label: "COMPLETA", className: "stable", description: "Tripulação ativa atende ao ideal." };
+  return { label: "INSUFICIENTE", className: "warning", description: `Faltam ${cp.faltando} tripulante(s). Penalidade -${cp.penalty}%.` };
+}
+
+function getModificationStatus() {
+  const total = calculateModificationSlots();
+  const usados = shipState.modifications.reduce((s, m) => s + Number(m.espacos || 0), 0);
+  if (usados > total) return { label: "EXCEDIDAS", className: "danger", description: `Espaços usados ${usados}/${total}.` };
+  return { label: "DENTRO DO LIMITE", className: "stable", description: `Espaços usados ${usados}/${total}.` };
+}
+
+function getWeaponStatus() {
+  const lim = calculateWeaponLimit();
+  const count = shipState.weapons.length;
+  if (lim.limit !== 99 && count > lim.limit) return { label: "ACIMA DO LIMITE", className: "danger", description: `Instalados ${count}/${lim.limit}.` };
+  return { label: "DENTRO DO LIMITE", className: "stable", description: `Instalados ${count}/${lim.limit === 99 ? "∞" : lim.limit}.` };
+}
+
+/* ----- FEEDBACK VISUAL ----- */
+
+/* flashElement — aplica uma classe de animação curta e a remove ao final */
+function flashElement(el, cls) {
+  if (!el) return;
+  el.classList.remove(cls);
+  void el.offsetWidth; // reinicia a animação
+  el.classList.add(cls);
+  setTimeout(() => el.classList.remove(cls), 600);
+}
+
+/* animateRollResult — anima brevemente um resultado de rolagem antes de fixá-lo */
+function animateRollResult(element, finalResult) {
+  if (!element) return;
+  playRollSound();
+  let ticks = 0;
+  element.classList.add("rolling");
+  const timer = setInterval(() => {
+    element.textContent = "ROLANDO... " + (Math.floor(Math.random() * 20) + 1);
+    ticks++;
+    if (ticks >= 6) {
+      clearInterval(timer);
+      element.textContent = finalResult;
+      element.classList.remove("rolling");
+      void element.offsetWidth;
+      element.classList.add("rolling");
+      setTimeout(() => element.classList.remove("rolling"), 500);
+    }
+  }, 55);
 }
 
 /* recalcCurrentToMax — define recursos atuais para os máximos */
@@ -1186,6 +1484,22 @@ function initApp() {
     importShipJSON(e.target.files[0]);
     e.target.value = "";
   });
+
+  // ---- Barra de modos de interface (apenas visual) ----
+  document.getElementById("modeBar").addEventListener("click", e => {
+    const btn = e.target.closest(".mode-toggle");
+    if (!btn) return;
+    playClickSound();
+    const mode = btn.dataset.mode;
+    if (mode === "combat") toggleCombatMode();
+    else if (mode === "workshop") toggleWorkshopMode();
+    else if (mode === "blackmarket") toggleBlackMarketMode();
+    else if (mode === "sound") toggleTerminalSound();
+  });
+
+  // ---- Relógio do terminal ----
+  updateTerminalClock();
+  setInterval(updateTerminalClock, 1000);
 
   // ---- Campos estáticos [data-field] ----
   document.querySelectorAll("[data-field]").forEach(inp => {
@@ -1279,7 +1593,9 @@ function initApp() {
 
   // popular tudo e renderizar
   bindAllToState();
+  applyUiModes();
   renderAll();
+  if (shipState.ui && shipState.ui.activeTab) switchTab(shipState.ui.activeTab);
 }
 
 // inicia quando o DOM estiver pronto

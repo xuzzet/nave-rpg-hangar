@@ -20,6 +20,30 @@
   --border-metal: #2c343c;
   --border-light: #3a444e;
   --shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+
+  /* ----- Paleta diegética (nomes do briefing, mapeados à paleta base) ----- */
+  --space-black: #05080a;
+  --deep-black: #06090b;
+  --panel-dark: #14181d;
+  --panel-metal: #1a1f25;
+  --card-metal: #1b2026;
+  --border-dim: #2c343c;
+  --border-lit: #3a444e;
+  --text-primary: #d7e0e6;
+  --text-secondary: #9aa6b1;
+  --text-faint: #6b7681;
+  --terminal-yellow: #f2b500;
+  --reactor-blue: #38b6ff;
+  --alert-red: #ff3b30;
+  --warning-orange: #ffae42;
+  --system-green: #4cd964;
+  --industrial-gray: #5b656e;
+  --rust-brown: #7a4a2b;
+  --shadow-heavy: 0 6px 22px rgba(0, 0, 0, 0.7);
+  --glow-yellow: 0 0 10px rgba(242, 181, 0, 0.35);
+  --glow-blue: 0 0 10px rgba(56, 182, 255, 0.35);
+  --glow-red: 0 0 10px rgba(255, 59, 48, 0.4);
+
   --chamfer: polygon(
     10px 0,
     100% 0,
@@ -60,6 +84,68 @@ body {
   font-size: 15px;
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
+  position: relative;
+}
+
+/* ---------- CAMADAS IMERSIVAS DE FUNDO ---------- */
+/* linhas diagonais técnicas + ruído sutil */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    45deg,
+    rgba(255, 255, 255, 0.012) 0,
+    rgba(255, 255, 255, 0.012) 1px,
+    transparent 1px,
+    transparent 7px
+  );
+  opacity: 0.6;
+}
+
+/* scanlines + vinheta/brilho fraco nas bordas da tela */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.1) 0,
+      rgba(0, 0, 0, 0.1) 1px,
+      transparent 2px,
+      transparent 3px
+    ),
+    radial-gradient(
+      circle at 50% 50%,
+      transparent 60%,
+      rgba(0, 0, 0, 0.55) 100%
+    );
+  mix-blend-mode: multiply;
+  animation: scanDrift 14s linear infinite;
+}
+
+@keyframes scanDrift {
+  from {
+    background-position:
+      0 0,
+      0 0;
+  }
+  to {
+    background-position:
+      0 6px,
+      0 0;
+  }
+}
+
+/* garante que o conteúdo fique acima das camadas de fundo */
+.app-shell {
+  position: relative;
+  z-index: 1;
 }
 
 /* scrollbars */
@@ -838,8 +924,426 @@ select {
 }
 
 /* ==================================================
-   RESPONSIVIDADE
+   IMERSÃO — TERMINAL DE HANGAR
+   Classes diegéticas: cabeçalho, indicadores, modos,
+   notas técnicas, animações e estados visuais.
    ================================================== */
+
+/* ---------- CABEÇALHO DE TERMINAL ---------- */
+.terminal-header .terminal-code {
+  font-family: "Consolas", monospace;
+  color: var(--reactor-blue);
+  letter-spacing: 2px;
+  font-size: 0.72rem;
+  text-shadow: 0 0 6px rgba(56, 182, 255, 0.25);
+}
+
+.terminal-status-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 8px;
+  font-family: "Consolas", monospace;
+  font-size: 0.68rem;
+  letter-spacing: 1px;
+}
+
+.system-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+}
+.system-indicator strong {
+  color: var(--terminal-yellow);
+  font-weight: 600;
+}
+.system-indicator i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--industrial-gray);
+  box-shadow: 0 0 6px rgba(0, 0, 0, 0.6);
+  flex-shrink: 0;
+  display: inline-block;
+}
+.system-indicator.ok i {
+  background: var(--system-green);
+  box-shadow: 0 0 8px var(--system-green);
+  animation: pulseDot 2.4s ease-in-out infinite;
+}
+.system-indicator.warn i {
+  background: var(--warning-orange);
+  box-shadow: 0 0 8px var(--warning-orange);
+  animation: pulseDot 1.6s ease-in-out infinite;
+}
+.system-indicator.alert i {
+  background: var(--alert-red);
+  box-shadow: 0 0 8px var(--alert-red);
+  animation: pulseDot 1s ease-in-out infinite;
+}
+@keyframes pulseDot {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* leve flicker no título (discreto) */
+.terminal-flicker {
+  animation: flicker 6s infinite steps(40);
+}
+@keyframes flicker {
+  0%,
+  96%,
+  100% {
+    opacity: 1;
+  }
+  97% {
+    opacity: 0.82;
+  }
+  98% {
+    opacity: 1;
+  }
+  99% {
+    opacity: 0.9;
+  }
+}
+
+/* ---------- BARRA DE MODOS ---------- */
+.mode-bar {
+  position: relative;
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 20px;
+  background: linear-gradient(180deg, #0d1115, #0a0d10);
+  border-bottom: 1px solid var(--border-dim);
+}
+.mode-bar-label {
+  font-family: "Consolas", monospace;
+  font-size: 0.7rem;
+  color: var(--text-faint);
+  letter-spacing: 2px;
+}
+.mode-toggle.active {
+  border-left-color: var(--reactor-blue);
+  background: linear-gradient(180deg, #1d2a33, #14202a);
+  color: var(--reactor-blue);
+  box-shadow: var(--glow-blue);
+}
+.mode-toggle.warning.active {
+  border-left-color: var(--warning-orange);
+  color: var(--warning-orange);
+  box-shadow: 0 0 10px rgba(255, 174, 66, 0.4);
+}
+.mode-banner {
+  font-family: "Consolas", monospace;
+  font-size: 0.72rem;
+  letter-spacing: 1px;
+  color: var(--terminal-yellow);
+  margin-left: auto;
+  text-shadow: var(--glow-yellow);
+}
+.mode-banner:empty {
+  display: none;
+}
+
+/* ---------- CÓDIGOS DE ABA ---------- */
+.tab-code {
+  display: inline-block;
+  min-width: 34px;
+  font-family: "Consolas", monospace;
+  font-size: 0.66rem;
+  letter-spacing: 1px;
+  color: var(--reactor-blue);
+  border: 1px solid var(--border-dim);
+  padding: 1px 5px;
+  margin-right: 6px;
+  text-align: center;
+}
+.tab-button.active .tab-code {
+  color: var(--terminal-yellow);
+  border-color: var(--terminal-yellow);
+}
+
+/* ---------- NOTAS TÉCNICAS FIXAS ---------- */
+.terminal-note {
+  font-family: "Consolas", monospace;
+  font-size: 0.76rem;
+  color: var(--text-faint);
+  letter-spacing: 0.5px;
+  border-left: 2px solid var(--industrial-gray);
+  padding: 6px 12px;
+  margin-bottom: 14px;
+  background: rgba(255, 255, 255, 0.015);
+}
+.terminal-note::before {
+  content: "» ";
+  color: var(--reactor-blue);
+}
+
+/* ---------- MARCA DE TOOLTIP ---------- */
+.tip-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border: 1px solid var(--border-lit);
+  border-radius: 50%;
+  font-size: 0.62rem;
+  color: var(--reactor-blue);
+  cursor: help;
+  vertical-align: middle;
+}
+.tip-mark:hover {
+  border-color: var(--reactor-blue);
+  box-shadow: var(--glow-blue);
+}
+
+/* ---------- CARDS COMO PAINÉIS TÉCNICOS (opcional) ---------- */
+.tech-card {
+  background: linear-gradient(180deg, var(--card-metal), #161b20);
+  border: 1px solid var(--border-dim);
+  border-top: 3px solid var(--border-lit);
+  padding: 14px;
+  box-shadow: var(--shadow-heavy);
+  clip-path: var(--chamfer);
+}
+.tech-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.tech-card-code {
+  font-family: "Consolas", monospace;
+  font-size: 0.66rem;
+  color: var(--reactor-blue);
+  letter-spacing: 1px;
+}
+.tech-card-status {
+  font-size: 0.66rem;
+  color: var(--text-faint);
+  text-transform: uppercase;
+}
+.tech-card-body {
+  margin: 8px 0;
+}
+.tech-card-footer {
+  font-size: 0.72rem;
+  color: var(--text-faint);
+}
+
+/* ---------- ANIMAÇÃO DE ROLAGEM ---------- */
+.rolling {
+  animation: rollFlash 0.5s ease;
+  color: var(--terminal-yellow) !important;
+}
+@keyframes rollFlash {
+  0% {
+    opacity: 0.3;
+    letter-spacing: 4px;
+  }
+  100% {
+    opacity: 1;
+    letter-spacing: 0;
+  }
+}
+
+/* ---------- FEEDBACK: FLASH / VIBRAÇÃO ---------- */
+.flash-danger {
+  animation: flashDanger 0.5s ease;
+}
+@keyframes flashDanger {
+  0%,
+  100% {
+    box-shadow: var(--shadow);
+  }
+  50% {
+    box-shadow: 0 0 18px var(--alert-red);
+    border-color: var(--alert-red);
+  }
+}
+.flash-blue {
+  animation: flashBlue 0.5s ease;
+}
+@keyframes flashBlue {
+  0%,
+  100% {
+    box-shadow: var(--shadow);
+  }
+  50% {
+    box-shadow: 0 0 18px var(--reactor-blue);
+  }
+}
+.flash-pulse {
+  animation: flashPulse 0.45s ease;
+}
+@keyframes flashPulse {
+  0%,
+  100% {
+    box-shadow: var(--shadow);
+  }
+  50% {
+    box-shadow: var(--glow-yellow);
+  }
+}
+.shake {
+  animation: shake 0.35s ease;
+}
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+
+/* ---------- TOAST: tipo system ---------- */
+.toast.system {
+  border-color: var(--reactor-blue);
+  border-left-color: var(--reactor-blue);
+}
+
+/* ---------- LOG: código de tipo ---------- */
+.log-content .log-code {
+  display: inline-block;
+  min-width: 42px;
+  color: var(--text-faint);
+  border: 1px solid var(--border-dim);
+  padding: 0 4px;
+  margin: 0 6px;
+  font-size: 0.7rem;
+  text-align: center;
+}
+
+/* ==================================================
+   MODOS DE INTERFACE (apenas apresentação visual)
+   ================================================== */
+
+/* --- MODO COMBATE --- */
+body.combat-mode {
+  --terminal-yellow: #ff6a3d;
+}
+body.combat-mode .topbar-title h1::after {
+  content: " // TERMINAL DE COMBATE ATIVO";
+  color: var(--alert-red);
+  font-size: 0.8rem;
+  letter-spacing: 2px;
+}
+body.combat-mode #tab-combate,
+body.combat-mode #tab-escudos,
+body.combat-mode #tab-armamentos {
+  outline: 1px solid rgba(255, 59, 48, 0.25);
+}
+body.combat-mode .tab-button[data-tab="combate"],
+body.combat-mode .tab-button[data-tab="escudos"],
+body.combat-mode .tab-button[data-tab="armamentos"] {
+  border-left-color: var(--alert-red);
+  color: #ffd5d2;
+}
+/* reduz visualmente abas/áreas narrativas */
+body.combat-mode .tab-button[data-tab="historico"],
+body.combat-mode .tab-button[data-tab="identidade"] {
+  opacity: 0.45;
+}
+body.combat-mode .combat-stats .stat-card {
+  border-left-color: var(--alert-red);
+  box-shadow: var(--glow-red);
+}
+body.combat-mode .log-panel {
+  border: 1px solid var(--alert-red);
+  box-shadow: var(--glow-red);
+}
+
+/* --- MODO OFICINA --- */
+body.workshop-mode {
+  --reactor-blue: #f2b500;
+}
+body.workshop-mode .topbar-title h1::after {
+  content: " // OFICINA DE HANGAR — ACESSO LOCAL";
+  color: var(--warning-orange);
+  font-size: 0.8rem;
+  letter-spacing: 2px;
+}
+body.workshop-mode {
+  background:
+    radial-gradient(circle at 30% 0%, rgba(242, 181, 0, 0.06), transparent 45%),
+    radial-gradient(
+      circle at 80% 100%,
+      rgba(122, 74, 43, 0.1),
+      transparent 50%
+    ),
+    var(--bg-main);
+}
+body.workshop-mode .tab-button[data-tab="modificacoes"],
+body.workshop-mode .tab-button[data-tab="armamentos"],
+body.workshop-mode .tab-button[data-tab="escudos"] {
+  border-left-color: var(--warning-orange);
+  color: var(--warning-orange);
+}
+body.workshop-mode .card,
+body.workshop-mode .stat-card,
+body.workshop-mode .panel {
+  border-top-color: var(--rust-brown);
+}
+
+/* --- MODO REGISTRO CLANDESTINO --- */
+body.blackmarket-mode {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255, 59, 48, 0.05), transparent 50%),
+    var(--space-black);
+}
+body.blackmarket-mode .topbar-title h1::after {
+  content: " // REGISTRO CLANDESTINO";
+  color: var(--alert-red);
+  font-size: 0.8rem;
+  letter-spacing: 2px;
+}
+body.blackmarket-mode .tab-button[data-tab="identidade"],
+body.blackmarket-mode .tab-button[data-tab="armamentos"],
+body.blackmarket-mode .tab-button[data-tab="modificacoes"] {
+  border-left-color: var(--alert-red);
+  color: #ffd5d2;
+}
+.blackmarket-warns {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0;
+  font-family: "Consolas", monospace;
+  font-size: 0.74rem;
+  color: var(--alert-red);
+  letter-spacing: 1px;
+}
+.blackmarket-warns div::before {
+  content: "⚠ ";
+}
+
+/* aviso fixo de combate inserido via JS */
+.combat-protocol-banner {
+  font-family: "Consolas", monospace;
+  letter-spacing: 2px;
+  color: var(--alert-red);
+  border: 1px solid var(--alert-red);
+  background: rgba(255, 59, 48, 0.08);
+  padding: 8px 14px;
+  margin-bottom: 14px;
+  text-align: center;
+  box-shadow: var(--glow-red);
+}
 
 /* Tablet */
 @media (max-width: 1024px) {
@@ -927,5 +1431,51 @@ select {
   .inline-input {
     max-width: none;
     flex: 1 1 100%;
+  }
+
+  /* mobile: reduzir decoração e aumentar toque */
+  .terminal-status-strip {
+    gap: 4px 10px;
+    font-size: 0.62rem;
+  }
+  .system-indicator {
+    font-size: 0.62rem;
+  }
+  .mode-bar {
+    padding: 8px 12px;
+  }
+  .mode-bar-label {
+    display: none;
+  }
+  .mode-toggle {
+    flex: 1 1 auto;
+    text-align: center;
+  }
+  .tab-code {
+    min-width: 30px;
+    margin-right: 4px;
+  }
+  .terminal-note {
+    font-size: 0.72rem;
+  }
+  body::after {
+    animation: none;
+    opacity: 0.5;
+  }
+  .card,
+  .tech-card {
+    box-shadow: none;
+  }
+}
+
+/* ==================================================
+   ACESSIBILIDADE — movimento reduzido
+   ================================================== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }
