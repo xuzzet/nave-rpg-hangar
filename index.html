@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CRIAÇÃO DE NAVE — TERMINAL DE HANGAR</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+
+    <!-- ============ TOPBAR ============ -->
+    <header class="topbar">
+      <div class="topbar-title">
+        <h1>CRIAÇÃO DE NAVE</h1>
+        <p class="subtitle">Terminal de Hangar — Registro e Montagem de Espaçonaves</p>
+      </div>
+      <div class="topbar-actions">
+        <button class="terminal-button" data-action="save">Salvar Nave</button>
+        <button class="terminal-button" data-action="load">Carregar Nave</button>
+        <button class="terminal-button" data-action="export">Exportar JSON</button>
+        <button class="terminal-button" data-action="import">Importar JSON</button>
+        <button class="terminal-button danger" data-action="reset">Resetar Nave</button>
+        <input type="file" id="importFile" accept="application/json" hidden />
+      </div>
+    </header>
+
+    <!-- ============ MAIN GRID (SIDEBAR + CONTENT) ============ -->
+    <div class="app-body">
+
+      <!-- ===== SIDEBAR / NAV ===== -->
+      <nav class="sidebar" id="tabNav">
+        <button class="tab-button active" data-tab="resumo">01 · Resumo</button>
+        <button class="tab-button" data-tab="identidade">02 · Identidade</button>
+        <button class="tab-button" data-tab="pontos">03 · Pontos de Criação</button>
+        <button class="tab-button" data-tab="atributos">04 · Atributos</button>
+        <button class="tab-button" data-tab="derivadas">05 · Estatísticas Derivadas</button>
+        <button class="tab-button" data-tab="armamentos">06 · Armamentos</button>
+        <button class="tab-button" data-tab="escudos">07 · Escudos e Energia</button>
+        <button class="tab-button" data-tab="reservas">08 · Reservas de Sistema</button>
+        <button class="tab-button" data-tab="dobra">09 · Dobra / Hiperespaço</button>
+        <button class="tab-button" data-tab="modificacoes">10 · Modificações</button>
+        <button class="tab-button" data-tab="tripulacao">11 · Tripulação</button>
+        <button class="tab-button" data-tab="combate">12 · Combate Espacial</button>
+        <button class="tab-button" data-tab="historico">13 · Histórico</button>
+        <button class="tab-button" data-tab="final">14 · Resumo Final</button>
+      </nav>
+
+      <!-- ===== CONTENT AREA ===== -->
+      <main class="content">
+
+        <!-- ===================== ABA 1 — RESUMO ===================== -->
+        <section class="tab-panel active" id="tab-resumo">
+          <h2 class="section-title">Resumo da Nave</h2>
+          <p class="intro-text">
+            “Toda nave possui uma identidade própria. Algumas são rápidas, outras
+            resistentes, outras fortemente armadas, e algumas são apenas um monte de
+            sucata com sorte o suficiente para ainda voar.”
+          </p>
+          <div class="card-grid four">
+            <div class="card accent-red">
+              <span class="card-tag">ATRIBUTO</span>
+              <h3>Armamento</h3>
+              <div class="big-value" id="sumArmamento">10</div>
+              <p class="card-desc">Poder ofensivo da nave: armas, torretas, mísseis, canhões, mira e travamento de alvo.</p>
+              <p class="card-func"><strong>Função:</strong> Ataque e dano.</p>
+            </div>
+            <div class="card accent-yellow">
+              <span class="card-tag">ATRIBUTO</span>
+              <h3>Integridade</h3>
+              <div class="big-value" id="sumIntegridade">10</div>
+              <p class="card-desc">Estrutura física da nave. Funciona como a vida da nave e influencia resistência e modificação.</p>
+              <p class="card-func"><strong>Função:</strong> Vida e estrutura.</p>
+            </div>
+            <div class="card accent-blue">
+              <span class="card-tag">ATRIBUTO</span>
+              <h3>Energia</h3>
+              <div class="big-value" id="sumEnergia">10</div>
+              <p class="card-desc">Potência interna: escudos, reator, reservas de sistema, hiperespaço e estabilidade dos sistemas.</p>
+              <p class="card-func"><strong>Função:</strong> Escudos e sistemas.</p>
+            </div>
+            <div class="card accent-green">
+              <span class="card-tag">ATRIBUTO</span>
+              <h3>Manobrabilidade</h3>
+              <div class="big-value" id="sumManobra">10</div>
+              <p class="card-desc">Quão fácil é controlar a nave: pilotagem, esquivas, perseguições, pousos perigosos e tripulação necessária.</p>
+              <p class="card-func"><strong>Função:</strong> Controle e pilotagem.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== ABA 2 — IDENTIDADE ===================== -->
+        <section class="tab-panel" id="tab-identidade">
+          <h2 class="section-title">Identidade da Nave</h2>
+          <div class="form-grid">
+            <div class="input-group">
+              <label>Nome da Nave</label>
+              <input type="text" data-field="identity.nome" placeholder="Ex: Andarilha do Vácuo" />
+            </div>
+            <div class="input-group">
+              <label>Modelo</label>
+              <input type="text" data-field="identity.modelo" placeholder="Ex: Série YV-2200 modificada" />
+            </div>
+            <div class="input-group">
+              <label>Classe da Nave</label>
+              <select data-field="identity.classe">
+                <option>Caça Leve</option>
+                <option>Caça Pesado</option>
+                <option>Cargueiro Leve</option>
+                <option>Cargueiro Médio</option>
+                <option>Transporte Civil</option>
+                <option>Nave de Patrulha</option>
+                <option>Nave Sucateada</option>
+                <option>Protótipo Experimental</option>
+                <option>Nave Contrabandista</option>
+                <option>Nave Militar Antiga</option>
+                <option>Corveta Pequena</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label>Fabricante</label>
+              <input type="text" data-field="identity.fabricante" placeholder="Ex: Estaleiros Orbitais do Cinturão" />
+            </div>
+            <div class="input-group">
+              <label>Origem</label>
+              <input type="text" data-field="identity.origem" placeholder="Ex: Doca abandonada da Borda Exterior" />
+            </div>
+            <div class="input-group">
+              <label>Dono Atual</label>
+              <input type="text" data-field="identity.dono" placeholder="Ex: O grupo / Capitã Vex" />
+            </div>
+            <div class="input-group">
+              <label>Registro / Transponder</label>
+              <input type="text" data-field="identity.registro" placeholder="Ex: TX-49-KORR" />
+            </div>
+            <div class="input-group">
+              <label>Status Legal</label>
+              <select data-field="identity.statusLegal">
+                <option>Registrada</option>
+                <option>Registro Falsificado</option>
+                <option>Procurada</option>
+                <option>Contrabandeada</option>
+                <option>Sem Transponder</option>
+                <option>Licença Mercante</option>
+                <option>Licença Militar Antiga</option>
+                <option>Apreendida</option>
+                <option>Desconhecida</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label>Estado Geral</label>
+              <select data-field="identity.estadoGeral">
+                <option>Ótimo</option>
+                <option>Funcional</option>
+                <option>Instável</option>
+                <option>Danificado</option>
+                <option>Crítico</option>
+                <option>Sucata Operacional</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label>Reputação da Nave</label>
+              <input type="text" data-field="identity.reputacao" placeholder="Ex: Conhecida por escapar de bloqueios" />
+            </div>
+            <div class="input-group full">
+              <label>Descrição Visual</label>
+              <textarea data-field="identity.descricaoVisual" rows="4"
+                placeholder="Cor da nave, marcas de batalha, remendos, pinturas antigas, peças improvisadas, emblemas apagados, danos visíveis e modificações externas."></textarea>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== ABA 3 — PONTOS DE CRIAÇÃO ===================== -->
+        <section class="tab-panel" id="tab-pontos">
+          <h2 class="section-title">Pontos de Criação</h2>
+
+          <div class="card-grid five points-grid">
+            <div class="stat-card"><span>Pontos Base</span><strong id="ptBase">150</strong></div>
+            <div class="stat-card"><span>Bônus de Piloto</span><strong id="ptBonus">0</strong></div>
+            <div class="stat-card"><span>Total de Pontos</span><strong id="ptTotal">150</strong></div>
+            <div class="stat-card"><span>Pontos Usados</span><strong id="ptUsados">40</strong></div>
+            <div class="stat-card"><span>Pontos Restantes</span><strong id="ptRestantes">110</strong></div>
+          </div>
+
+          <div class="toggle-row">
+            <label class="switch">
+              <input type="checkbox" id="pilotToggle" />
+              <span class="slider"></span>
+            </label>
+            <span class="toggle-label">Grupo possui Piloto? <em>(+50 Pontos de Nave)</em></span>
+          </div>
+
+          <div class="progress-wrap">
+            <div class="progress-bar"><div class="progress-fill" id="pointsFill"></div></div>
+            <span class="progress-label" id="pointsFillLabel">Distribuição</span>
+          </div>
+
+          <div id="pointsAlerts" class="alert-stack"></div>
+
+          <div class="form-grid attr-inputs">
+            <div class="input-group">
+              <label>Armamento <span class="hint">(10–70)</span></label>
+              <div class="number-control">
+                <button class="step" data-step="armamento" data-dir="-1">−</button>
+                <input type="number" data-attr="armamento" min="10" max="100" value="10" />
+                <button class="step" data-step="armamento" data-dir="1">+</button>
+              </div>
+            </div>
+            <div class="input-group">
+              <label>Integridade <span class="hint">(10–70)</span></label>
+              <div class="number-control">
+                <button class="step" data-step="integridade" data-dir="-1">−</button>
+                <input type="number" data-attr="integridade" min="10" max="100" value="10" />
+                <button class="step" data-step="integridade" data-dir="1">+</button>
+              </div>
+            </div>
+            <div class="input-group">
+              <label>Energia <span class="hint">(10–70)</span></label>
+              <div class="number-control">
+                <button class="step" data-step="energia" data-dir="-1">−</button>
+                <input type="number" data-attr="energia" min="10" max="100" value="10" />
+                <button class="step" data-step="energia" data-dir="1">+</button>
+              </div>
+            </div>
+            <div class="input-group">
+              <label>Manobrabilidade <span class="hint">(10–70)</span></label>
+              <div class="number-control">
+                <button class="step" data-step="manobrabilidade" data-dir="-1">−</button>
+                <input type="number" data-attr="manobrabilidade" min="10" max="100" value="10" />
+                <button class="step" data-step="manobrabilidade" data-dir="1">+</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== ABA 4 — ATRIBUTOS ===================== -->
+        <section class="tab-panel" id="tab-atributos">
+          <h2 class="section-title">Atributos</h2>
+          <div class="card-grid two">
+            <div class="card accent-red">
+              <h3>Armamento <span class="card-value" id="attrArmamento">10</span></h3>
+              <p class="card-desc">Define ataques com armas da nave, dano causado, sistemas de mira, torretas, mísseis, canhões e travamento de alvo.</p>
+              <ul class="range-list">
+                <li>10–39: armamento básico</li>
+                <li>40–59: armamento competente</li>
+                <li>60–79: armamento avançado</li>
+                <li>80–99: armamento ilegal ou militar pesado</li>
+                <li>100: armamento excepcional</li>
+              </ul>
+            </div>
+            <div class="card accent-yellow">
+              <h3>Integridade <span class="card-value" id="attrIntegridade">10</span></h3>
+              <p class="card-desc">Funciona como a vida da nave. Integridade Máxima = Integridade × 2. Também representa tamanho, resistência e capacidade de personalização.</p>
+              <ul class="range-list">
+                <li>Integridade Máxima: <strong id="attrIntMax">20</strong></li>
+                <li>Espaços de Modificação: <strong id="attrModSlots">1</strong></li>
+              </ul>
+            </div>
+            <div class="card accent-blue">
+              <h3>Energia <span class="card-value" id="attrEnergia">10</span></h3>
+              <p class="card-desc">Define escudos, reservas de sistema, dobra, hiperespaço, estabilidade do reator e capacidade de alimentar armas, motores e sistemas especiais.</p>
+              <ul class="range-list">
+                <li>Escudo Máximo: <strong id="attrEscMax">30</strong></li>
+                <li>Reservas de Sistema: <strong id="attrReservas">1</strong></li>
+                <li>Cargas de Dobra: <strong id="attrCargas">1</strong></li>
+              </ul>
+            </div>
+            <div class="card accent-green">
+              <h3>Manobrabilidade <span class="card-value" id="attrManobra">10</span></h3>
+              <p class="card-desc">Define pilotagem, esquiva, perseguições, pousos perigosos, acoplagem, curvas arriscadas e tripulação necessária.</p>
+              <ul class="range-list">
+                <li>Tripulação Ideal: <strong id="attrCrew">4</strong></li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== ABA 5 — ESTATÍSTICAS DERIVADAS ===================== -->
+        <section class="tab-panel" id="tab-derivadas">
+          <h2 class="section-title">Estatísticas Derivadas</h2>
+          <div class="card-grid three">
+            <div class="stat-card big"><span>Integridade Máxima</span><strong id="dIntMax">20</strong><em>Integridade × 2</em></div>
+            <div class="stat-card big"><span>Escudo Máximo</span><strong id="dEscMax">30</strong><em>Energia × 3</em></div>
+            <div class="stat-card big"><span>Reservas de Sistema</span><strong id="dReservas">1</strong><em>⌈Energia ÷ 10⌉</em></div>
+            <div class="stat-card big"><span>Cargas de Dobra</span><strong id="dCargas">1</strong><em>⌈Energia ÷ 20⌉</em></div>
+            <div class="stat-card big"><span>Espaços de Modificação</span><strong id="dModSlots">1</strong><em>⌊Integridade ÷ 10⌋ + extras</em></div>
+            <div class="stat-card big"><span>Tripulação Ideal</span><strong id="dCrew">4</strong><em id="dCrewDesc">Nave pesada, antiga, instável ou difícil de controlar.</em></div>
+            <div class="stat-card big danger-card"><span>Penalidade por Tripulação Insuficiente</span><strong id="dPenalty">0%</strong><em>−10% por tripulante faltando</em></div>
+          </div>
+        </section>
+
+        <!-- ===================== ABA 6 — ARMAMENTOS ===================== -->
+        <section class="tab-panel" id="tab-armamentos">
+          <h2 class="section-title">Armamentos</h2>
+          <div class="inline-info">
+            <div class="badge" id="weaponLimitInfo">Limite: 1 arma · até Qualidade Boa</div>
+            <div class="badge" id="weaponCount">Instalados: 0 / 1</div>
+          </div>
+          <div id="weaponAlert" class="alert-stack"></div>
+
+          <div class="action-row">
+            <button class="terminal-button" id="addWeaponBtn">+ Adicionar Armamento</button>
+          </div>
+
+          <div id="weaponList" class="dynamic-list"></div>
+
+          <!-- Template usado pelo JS -->
+          <template id="weaponTemplate">
+            <div class="card weapon-card" data-id="">
+              <div class="card-head">
+                <h3 class="weapon-title">Novo Armamento</h3>
+                <button class="terminal-button danger small" data-remove>Remover</button>
+              </div>
+              <div class="form-grid">
+                <div class="input-group"><label>Nome da Arma</label><input type="text" data-w="nome" /></div>
+                <div class="input-group"><label>Tipo de Arma</label>
+                  <select data-w="tipo">
+                    <option>Canhão Laser</option><option>Canhão Giratório</option><option>Míssil</option>
+                    <option>Torpedo</option><option>Arma Iônica</option><option>Canhão Pesado</option>
+                    <option>Torreta</option><option>Arma Experimental</option><option>Arma Improvisada</option>
+                    <option>Lançador de Minas</option><option>Sistema de Travamento</option>
+                  </select>
+                </div>
+                <div class="input-group"><label>Qualidade</label>
+                  <select data-w="qualidade">
+                    <option>Comum</option><option>Boa</option><option>Ótima</option><option>Rara</option>
+                    <option>Ilegal</option><option>Experimental</option><option>Única</option>
+                  </select>
+                </div>
+                <div class="input-group"><label>Dano Base</label><input type="text" data-w="danoBase" placeholder="Ex: 6" /></div>
+                <div class="input-group"><label>Expressão de Dano (XdY+Z)</label><input type="text" data-w="dadosDano" placeholder="Ex: 2d6+2" /></div>
+                <div class="input-group"><label>Alcance</label><input type="text" data-w="alcance" placeholder="Ex: Longo" /></div>
+                <div class="input-group"><label>Arco de Disparo</label>
+                  <select data-w="arco">
+                    <option>Frontal</option><option>Traseiro</option><option>Lateral Esquerdo</option>
+                    <option>Lateral Direito</option><option>Dorsal</option><option>Ventral</option><option>360 Graus</option>
+                  </select>
+                </div>
+                <div class="input-group"><label>Energia Consumida</label><input type="number" data-w="energiaConsumida" value="0" /></div>
+                <div class="input-group"><label>Estado da Arma</label>
+                  <select data-w="estado">
+                    <option>Funcional</option><option>Instável</option><option>Danificada</option>
+                    <option>Travada</option><option>Sem Munição</option><option>Sobrecarregada</option>
+                  </select>
+                </div>
+                <div class="input-group"><label>Mente do Operador</label><input type="number" data-w="menteOperador" value="0" /></div>
+                <div class="input-group"><label>Bônus de Mira</label><input type="number" data-w="bonusMira" value="0" /></div>
+                <div class="input-group"><label>Penalidade Ativa</label><input type="number" data-w="penalidade" value="0" /></div>
+                <div class="input-group full"><label>Descrição</label><textarea data-w="descricao" rows="2"></textarea></div>
+                <div class="input-group full"><label>Observações</label><textarea data-w="observacoes" rows="2"></textarea></div>
+              </div>
+              <p class="weapon-rule" data-rule></p>
+              <div class="action-row">
+                <button class="terminal-button" data-roll-attack>Rolar Ataque</button>
+                <button class="terminal-button" data-roll-damage>Rolar Dano</button>
+              </div>
+              <div class="mini-log" data-weapon-result></div>
+            </div>
+          </template>
+        </section>
+
+        <!-- ===================== ABA 7 — ESCUDOS E ENERGIA ===================== -->
+        <section class="tab-panel" id="tab-escudos">
+          <h2 class="section-title">Escudos e Energia</h2>
+          <div class="card-grid three">
+            <div class="stat-card"><span>Energia</span><strong id="seEnergia">10</strong></div>
+            <div class="stat-card"><span>Escudo Máximo</span><strong id="seEscMax">30</strong></div>
+            <div class="stat-card"><span>Reservas Máximas</span><strong id="seReservasMax">1</strong></div>
+          </div>
+
+          <div class="panel">
+            <h3>Escudo Atual <span id="seShieldState" class="badge stable">Estável</span></h3>
+            <div class="progress-wrap">
+              <div class="progress-bar"><div class="progress-fill blue" id="shieldFill"></div></div>
+              <span class="progress-label"><span id="seShieldCur">30</span> / <span id="seShieldMax">30</span></span>
+            </div>
+            <div class="action-row">
+              <input type="number" id="shieldDamageInput" placeholder="Dano" class="inline-input" />
+              <button class="terminal-button danger" id="applyShieldDamageBtn">Aplicar Dano no Escudo</button>
+              <input type="number" id="shieldRestoreInput" placeholder="Valor" class="inline-input" />
+              <button class="terminal-button" id="restoreShieldBtn">Recarregar Escudo</button>
+              <button class="terminal-button" id="shutdownRechargeBtn">Desligar Escudos por 1 Rodada</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Reservas de Sistema</h3>
+            <div class="progress-wrap">
+              <div class="progress-bar"><div class="progress-fill yellow" id="reserveFill"></div></div>
+              <span class="progress-label"><span id="seReserveCur">1</span> / <span id="seReserveMax">1</span></span>
+            </div>
+            <div class="action-row">
+              <button class="terminal-button" id="spendReserveBtn">Gastar Reserva de Sistema</button>
+              <button class="terminal-button" id="restoreReserveBtn">Restaurar Reservas</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== ABA 8 — RESERVAS DE SISTEMA ===================== -->
+        <section class="tab-panel" id="tab-reservas">
+          <h2 class="section-title">Reservas de Sistema</h2>
+          <div class="card-grid two">
+            <div class="stat-card big"><span>Reservas Atuais</span><strong id="resCur">1</strong></div>
+            <div class="stat-card big"><span>Reservas Máximas</span><strong id="resMax">1</strong></div>
+          </div>
+          <p class="intro-text">Cada Reserva gasta escolhe um efeito. Reservas só retornam por manutenção, recarga, abastecimento ou reparo adequado.</p>
+          <div class="card-grid three reserve-buttons">
+            <button class="terminal-button reserve" data-reserve="Reforçar Escudos">Reforçar Escudos</button>
+            <button class="terminal-button reserve" data-reserve="Impulsionar Motores">Impulsionar Motores</button>
+            <button class="terminal-button reserve" data-reserve="Alimentar Armas">Alimentar Armas</button>
+            <button class="terminal-button reserve" data-reserve="Sobrecarregar Disparo">Sobrecarregar Disparo</button>
+            <button class="terminal-button reserve" data-reserve="Estabilizar Sistemas">Estabilizar Sistemas</button>
+            <button class="terminal-button reserve" data-reserve="Preparar Salto">Preparar Salto</button>
+          </div>
+          <div class="action-row">
+            <button class="terminal-button" id="maintenanceReserveBtn">Restaurar Reservas por Manutenção</button>
+          </div>
+        </section>
+
+        <!-- ===================== ABA 9 — DOBRA / HIPERESPAÇO ===================== -->
+        <section class="tab-panel" id="tab-dobra">
+          <h2 class="section-title">Dobra / Hiperespaço</h2>
+          <div class="card-grid four">
+            <div class="stat-card"><span>Cargas Máximas</span><strong id="warpMax">1</strong></div>
+            <div class="stat-card"><span>Cargas Atuais</span><strong id="warpCur">1</strong></div>
+            <div class="stat-card"><span>Usos do Núcleo Atual</span><strong id="coreUses">5</strong></div>
+            <div class="stat-card"><span>Preparação do Salto</span><strong id="jumpPrep">0 / 3</strong></div>
+          </div>
+
+          <div class="form-grid">
+            <div class="input-group">
+              <label>Hiperdrive Funcional?</label>
+              <select data-field="warp.hiperdriveFuncional"><option>Sim</option><option>Não</option></select>
+            </div>
+            <div class="input-group"><label>Núcleos de Dobra (reserva)</label><input type="number" data-field="warp.nucleos" value="1" min="0" /></div>
+            <div class="input-group"><label>Destino do Salto</label><input type="text" data-field="warp.destino" placeholder="Ex: Sistema de Korr" /></div>
+            <div class="input-group"><label>Risco da Rota</label>
+              <select data-field="warp.risco"><option>Baixo</option><option>Médio</option><option>Alto</option><option>Extremo</option></select>
+            </div>
+          </div>
+
+          <div class="action-row wrap">
+            <button class="terminal-button" id="prepareJumpBtn">Preparar Salto Normal</button>
+            <button class="terminal-button" id="execJumpBtn">Executar Salto Normal</button>
+            <button class="terminal-button danger" id="execDespJumpBtn">Executar Salto Desesperado</button>
+            <button class="terminal-button" id="rechargeWarpBtn">Recarregar Cargas com Núcleo</button>
+            <button class="terminal-button" id="replaceCoreBtn">Trocar Núcleo de Dobra</button>
+          </div>
+        </section>
+
+        <!-- ===================== ABA 10 — MODIFICAÇÕES ===================== -->
+        <section class="tab-panel" id="tab-modificacoes">
+          <h2 class="section-title">Modificações</h2>
+          <div class="inline-info">
+            <div class="badge" id="modSlotsInfo">Espaços Usados: 0 / 1</div>
+            <div class="badge" id="modExtraInfo">Extras: 0</div>
+          </div>
+          <div id="modAlert" class="alert-stack"></div>
+          <div class="action-row wrap">
+            <button class="terminal-button" id="addModBtn">+ Adicionar Modificação</button>
+            <button class="terminal-button warning" id="sacrificeManeuverBtn">Sacrificar 10 de Manobrabilidade por +1 Espaço</button>
+          </div>
+          <div id="modList" class="dynamic-list"></div>
+
+          <template id="modTemplate">
+            <div class="card mod-card" data-id="">
+              <div class="card-head">
+                <h3 class="mod-title">Nova Modificação</h3>
+                <button class="terminal-button danger small" data-remove>Remover</button>
+              </div>
+              <div class="form-grid">
+                <div class="input-group"><label>Nome</label><input type="text" data-m="nome" /></div>
+                <div class="input-group"><label>Tipo</label>
+                  <select data-m="tipo">
+                    <option>Arma</option><option>Escudo</option><option>Sensor</option><option>Blindagem</option>
+                    <option>Hiperdrive</option><option>Torreta</option><option>Compartimento Oculto</option>
+                    <option>Suporte para Droide</option><option>Módulo Médico</option><option>Sala Especial</option>
+                    <option>Sistema Ilegal</option><option>Sistema de Furtividade</option>
+                    <option>Sistema de Comunicação</option><option>Modificação Única</option><option>Improviso de Sucata</option>
+                  </select>
+                </div>
+                <div class="input-group"><label>Espaços Ocupados</label><input type="number" data-m="espacos" value="1" min="0" /></div>
+                <div class="input-group"><label>Custo em Créditos</label><input type="number" data-m="custo" value="0" min="0" /></div>
+                <div class="input-group"><label>Legalidade</label>
+                  <select data-m="legalidade">
+                    <option>Legal</option><option>Restrita</option><option>Militar</option>
+                    <option>Contrabando</option><option>Proibida</option><option>Não Registrada</option>
+                  </select>
+                </div>
+                <div class="input-group"><label>Estado</label>
+                  <select data-m="estado">
+                    <option>Funcional</option><option>Instável</option><option>Danificada</option>
+                    <option>Incompleta</option><option>Experimental</option><option>Perigosa</option>
+                  </select>
+                </div>
+                <div class="input-group full"><label>Efeito Mecânico</label><textarea data-m="efeito" rows="2"></textarea></div>
+                <div class="input-group full"><label>Descrição Narrativa</label><textarea data-m="descricao" rows="2"></textarea></div>
+                <div class="input-group full"><label>Observações</label><textarea data-m="observacoes" rows="2"></textarea></div>
+              </div>
+            </div>
+          </template>
+        </section>
+
+        <!-- ===================== ABA 11 — TRIPULAÇÃO ===================== -->
+        <section class="tab-panel" id="tab-tripulacao">
+          <h2 class="section-title">Tripulação</h2>
+          <div class="card-grid four">
+            <div class="stat-card"><span>Tripulação Ideal</span><strong id="crewIdeal">4</strong></div>
+            <div class="stat-card"><span>Tripulação Atual</span><strong id="crewCurrent">0</strong></div>
+            <div class="stat-card"><span>Tripulantes Faltando</span><strong id="crewMissing">4</strong></div>
+            <div class="stat-card danger-card"><span>Penalidade em Testes</span><strong id="crewPenalty">40%</strong></div>
+          </div>
+
+          <div id="crewRoleWarn" class="alert-stack"></div>
+
+          <div class="action-row">
+            <button class="terminal-button" id="addCrewBtn">+ Adicionar Tripulante</button>
+          </div>
+
+          <div id="crewList" class="dynamic-list"></div>
+
+          <template id="crewTemplate">
+            <div class="card crew-card" data-id="">
+              <div class="card-head">
+                <h3 class="crew-title">Novo Tripulante</h3>
+                <button class="terminal-button danger small" data-remove>Remover</button>
+              </div>
+              <div class="form-grid">
+                <div class="input-group"><label>Nome</label><input type="text" data-c="nome" /></div>
+                <div class="input-group"><label>Função</label>
+                  <select data-c="funcao">
+                    <option>Piloto</option><option>Copiloto</option><option>Mecânico</option><option>Artilheiro</option>
+                    <option>Navegador</option><option>Operador de Sensores</option><option>Especialista em Escudos</option>
+                    <option>Médico</option><option>Capitão</option><option>Passageiro</option>
+                    <option>Droide Assistente</option><option>Contrabandista</option><option>Mercenário</option>
+                  </select>
+                </div>
+                <div class="input-group"><label>Espécie</label><input type="text" data-c="especie" /></div>
+                <div class="input-group"><label>Especialidade</label><input type="text" data-c="especialidade" /></div>
+                <div class="input-group"><label>Atributo Principal</label><input type="text" data-c="atributoPrincipal" /></div>
+                <div class="input-group"><label>Bônus Concedido</label><input type="text" data-c="bonus" /></div>
+                <div class="input-group"><label>Estado Atual</label>
+                  <select data-c="estado">
+                    <option>Disponível</option><option>Ferido</option><option>Ocupado</option>
+                    <option>Inconsciente</option><option>Ausente</option><option>Em Pânico</option><option>Em Manutenção</option>
+                  </select>
+                </div>
+                <div class="input-group"><label>Lealdade</label><input type="text" data-c="lealdade" /></div>
+                <div class="input-group full"><label>Descrição</label><textarea data-c="descricao" rows="2"></textarea></div>
+              </div>
+            </div>
+          </template>
+        </section>
+
+        <!-- ===================== ABA 12 — COMBATE ESPACIAL ===================== -->
+        <section class="tab-panel" id="tab-combate">
+          <h2 class="section-title">Combate Espacial</h2>
+
+          <div class="card-grid four combat-stats">
+            <div class="stat-card"><span>Integridade</span><strong><span id="cbIntCur">20</span>/<span id="cbIntMax">20</span></strong></div>
+            <div class="stat-card"><span>Escudo</span><strong><span id="cbShCur">30</span>/<span id="cbShMax">30</span></strong></div>
+            <div class="stat-card"><span>Escudo Extra</span><strong id="cbShExtra">0</strong></div>
+            <div class="stat-card"><span>Armamento</span><strong id="cbArm">10</strong></div>
+            <div class="stat-card"><span>Energia</span><strong id="cbEne">10</strong></div>
+            <div class="stat-card"><span>Manobrabilidade</span><strong id="cbMan">10</strong></div>
+            <div class="stat-card"><span>Reservas Atuais</span><strong id="cbRes">1</strong></div>
+            <div class="stat-card"><span>Cargas de Dobra</span><strong id="cbWarp">1</strong></div>
+            <div class="stat-card danger-card"><span>Penalidade Tripulação</span><strong id="cbPen">40%</strong></div>
+          </div>
+
+          <div class="panel">
+            <div class="bar-row">
+              <span class="bar-label">Integridade <em id="cbIntState" class="badge stable">Estável</em></span>
+              <div class="progress-bar"><div class="progress-fill" id="cbIntFill"></div></div>
+            </div>
+            <div class="bar-row">
+              <span class="bar-label">Escudo <em id="cbShState" class="badge stable">Estável</em></span>
+              <div class="progress-bar"><div class="progress-fill blue" id="cbShFill"></div></div>
+            </div>
+          </div>
+
+          <div id="cbTempFlags" class="alert-stack"></div>
+
+          <div class="action-row wrap">
+            <input type="number" id="combatAmount" class="inline-input" placeholder="Quantia" />
+            <button class="terminal-button danger" id="cbApplyDamage">Aplicar Dano</button>
+            <button class="terminal-button" id="cbRepair">Reparar Integridade</button>
+            <button class="terminal-button" id="cbRecharge">Recarregar Escudos</button>
+          </div>
+          <div class="action-row wrap">
+            <button class="terminal-button" id="cbRollAttack">Rolar Ataque da Nave</button>
+            <button class="terminal-button" id="cbRollManeuver">Rolar Manobrabilidade</button>
+            <button class="terminal-button" id="cbRollEvasion">Rolar Evasão</button>
+            <button class="terminal-button" id="cbRollChase">Rolar Perseguição</button>
+            <button class="terminal-button" id="cbRollLanding">Rolar Pouso Perigoso</button>
+            <button class="terminal-button" id="cbRollJump">Rolar Salto Hiperespacial</button>
+            <button class="terminal-button" id="cbSpendReserve">Gastar Reserva</button>
+            <button class="terminal-button warning" id="cbClearLog">Limpar Log</button>
+          </div>
+
+          <div class="panel log-panel">
+            <h3>LOG DE COMBATE E SISTEMA</h3>
+            <div id="combatLog" class="log-content"></div>
+          </div>
+        </section>
+
+        <!-- ===================== ABA 13 — HISTÓRICO ===================== -->
+        <section class="tab-panel" id="tab-historico">
+          <h2 class="section-title">Histórico</h2>
+          <div class="form-grid">
+            <div class="input-group full"><label>História da Nave</label><textarea data-field="history.historia" rows="3" placeholder="Qual sistema da nave funciona por pura teimosia?"></textarea></div>
+            <div class="input-group full"><label>Como foi adquirida</label><textarea data-field="history.adquirida" rows="2" placeholder="Que crime ela presenciou?"></textarea></div>
+            <div class="input-group full"><label>Dono anterior</label><textarea data-field="history.donoAnterior" rows="2" placeholder="Quem quer essa nave de volta?"></textarea></div>
+            <div class="input-group full"><label>Batalhas marcantes</label><textarea data-field="history.batalhas" rows="2"></textarea></div>
+            <div class="input-group full"><label>Dívidas associadas</label><textarea data-field="history.dividas" rows="2"></textarea></div>
+            <div class="input-group full"><label>Inimigos interessados na nave</label><textarea data-field="history.inimigos" rows="2"></textarea></div>
+            <div class="input-group full"><label>Modificações ilegais</label><textarea data-field="history.modIlegais" rows="2" placeholder="Qual peça dela foi roubada?"></textarea></div>
+            <div class="input-group full"><label>Segredos escondidos</label><textarea data-field="history.segredos" rows="2"></textarea></div>
+            <div class="input-group full"><label>Problemas mecânicos recorrentes</label><textarea data-field="history.problemas" rows="2" placeholder="Qual planeta ainda reconhece seu transponder?"></textarea></div>
+            <div class="input-group full"><label>Ganchos de aventura</label><textarea data-field="history.ganchos" rows="2"></textarea></div>
+          </div>
+        </section>
+
+        <!-- ===================== ABA 14 — RESUMO FINAL ===================== -->
+        <section class="tab-panel" id="tab-final">
+          <h2 class="section-title">Resumo Final</h2>
+          <div class="action-row">
+            <button class="terminal-button" id="copySummaryBtn">Copiar Resumo da Nave</button>
+          </div>
+          <pre id="finalSummary" class="summary-box"></pre>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- ===== Toast / aviso global ===== -->
+    <div id="toast" class="toast"></div>
+  </div>
+
+  <script src="main.js"></script>
+</body>
+</html>
