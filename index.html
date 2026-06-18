@@ -39,6 +39,7 @@
       <button class="terminal-button mode-toggle warning" data-mode="workshop" aria-pressed="false">Modo Oficina</button>
       <button class="terminal-button mode-toggle" data-mode="blackmarket" aria-pressed="false">Registro Clandestino</button>
       <button class="terminal-button mode-toggle" data-mode="sound" aria-pressed="false" id="soundToggleBtn">Som de Terminal: OFF</button>
+      <button class="terminal-button mode-toggle" data-mode="lite" aria-pressed="false" id="liteToggleBtn">Modo Leve: OFF</button>
       <span class="mode-banner" id="modeBanner" role="status" aria-live="polite"></span>
     </div>
 
@@ -610,13 +611,70 @@
             <button class="terminal-button" id="cbRepair">Reparar Integridade</button>
             <button class="terminal-button" id="cbRecharge">Recarregar Escudos</button>
           </div>
+
+          <!-- ===== OPERADOR DO TESTE ===== -->
+          <div class="panel operator-panel">
+            <h3>Operador do Teste</h3>
+            <div class="form-grid">
+              <div class="input-group"><label>Nome do Operador</label><input type="text" data-field="operator.nome" placeholder="Digite o nome do operador." /></div>
+              <div class="input-group"><label>Força</label><input type="number" data-field="operator.forca" value="0" /></div>
+              <div class="input-group"><label>Mente</label><input type="number" data-field="operator.mente" value="0" /></div>
+              <div class="input-group"><label>Modificador Situacional</label><input type="number" data-field="operator.modificador" value="0" /></div>
+              <div class="input-group"><label>Atributo do Teste</label>
+                <select data-field="operator.modoPilotagem">
+                  <option value="best">Usar o Maior</option>
+                  <option value="force">Força</option>
+                  <option value="mind">Mente</option>
+                </select>
+              </div>
+              <div class="input-group checkbox-group">
+                <label class="checkbox-label"><input type="checkbox" id="cbApplyCrewPenalty" /> Aplicar Penalidade de Tripulação</label>
+              </div>
+            </div>
+          </div>
+
+          <!-- ===== TESTES DE PILOTAGEM ===== -->
+          <div class="panel test-panel">
+            <h3>Teste de Pilotagem</h3>
+            <div class="action-row wrap">
+              <select id="cbPilotAction" class="inline-input wide">
+                <option value="Pilotar a Nave">Pilotar a Nave</option>
+                <option value="Evasão">Evasão</option>
+                <option value="Esquiva">Esquiva</option>
+                <option value="Perseguição">Perseguição</option>
+                <option value="Fuga">Fuga</option>
+                <option value="Manobra Arriscada">Manobra Arriscada</option>
+                <option value="Manobra Brusca">Manobra Brusca</option>
+                <option value="Pouso Perigoso">Pouso Perigoso</option>
+                <option value="Pouso Forçado">Pouso Forçado</option>
+                <option value="Acoplagem sob Pressão">Acoplagem sob Pressão</option>
+                <option value="Entrada Atmosférica Perigosa">Entrada Atmosférica Perigosa</option>
+                <option value="Desvio de Tiros">Desvio de Tiros</option>
+                <option value="Desvio de Colisão">Desvio de Colisão</option>
+                <option value="Controle Manual">Controle Manual</option>
+                <option value="Combate Espacial">Pilotagem em Combate Espacial</option>
+                <option value="Pilotagem com Sistemas Falhando">Pilotagem com Sistemas Falhando</option>
+                <option value="Campo de Asteroides">Campo de Asteroides / Destroços</option>
+              </select>
+              <button class="terminal-button" id="cbRollPiloting">Rolar Pilotagem</button>
+            </div>
+          </div>
+
+          <!-- ===== TESTES DE SISTEMAS DA NAVE ===== -->
+          <div class="panel test-panel">
+            <h3>Testes de Sistemas</h3>
+            <div class="action-row wrap">
+              <button class="terminal-button" id="cbCalcJump">Cálculo de Salto</button>
+              <button class="terminal-button" id="cbDesperateJump">Fuga com Salto Desesperado</button>
+              <button class="terminal-button" id="cbSensors">Sensores</button>
+              <button class="terminal-button" id="cbShieldStabilize">Estabilizar Escudos</button>
+              <button class="terminal-button" id="cbRepairTest">Reparo Emergencial</button>
+            </div>
+          </div>
+
+          <div id="cbTestResult" class="panel test-result empty">Nenhum teste rolado ainda.</div>
+
           <div class="action-row wrap">
-            <button class="terminal-button" id="cbRollAttack">Rolar Ataque da Nave</button>
-            <button class="terminal-button" id="cbRollManeuver">Rolar Manobrabilidade</button>
-            <button class="terminal-button" id="cbRollEvasion">Rolar Evasão</button>
-            <button class="terminal-button" id="cbRollChase">Rolar Perseguição</button>
-            <button class="terminal-button" id="cbRollLanding">Rolar Pouso Perigoso</button>
-            <button class="terminal-button" id="cbRollJump">Rolar Salto Hiperespacial</button>
             <button class="terminal-button" id="cbSpendReserve">Gastar Reserva</button>
             <button class="terminal-button warning" id="cbClearLog">Limpar Log</button>
           </div>

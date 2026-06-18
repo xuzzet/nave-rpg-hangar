@@ -22,6 +22,15 @@ function createDefaultState() {
     attributes: {
       armamento: 10, integridade: 10, energia: 10, manobrabilidade: 10
     },
+    // operador do teste (personagem que opera a nave) — usado nos testes 1d100
+    operator: {
+      nome: "",
+      forca: 0,
+      mente: 0,
+      modificador: 0,
+      modoPilotagem: "best",   // best | force | mind (armas sempre usam Mente)
+      aplicarPenalidade: true
+    },
     // recursos atuais (mutáveis em combate)
     current: {
       integridade: 20,   // = integridade*2
@@ -60,7 +69,8 @@ function createDefaultState() {
       combatMode: false,
       workshopMode: false,
       blackMarketMode: false,
-      soundEnabled: false
+      soundEnabled: false,
+      liteMode: false
     }
   };
 }
@@ -194,34 +204,278 @@ function consumeTempPercent(kind) {
   return pct;
 }
 
-/* rollD20WithModifier — rola 1d20 + modificador e registra no log.
-   tempKind opcional ("maneuver" | "armament") aplica e consome bônus de reserva. */
-function rollD20WithModifier(modifier, label, tempKind) {
-  const die = rollDie(20);
-  playRollSound();
-  let raw = die + modifier;
-  let bonusNote = "";
-  const pct = tempKind ? consumeTempPercent(tempKind) : 0;
-  if (pct > 0) {
-    raw = Math.floor(raw * (1 + pct / 100));
-    bonusNote = ` +${pct}% (reserva)`;
-  }
-  const final = applyCrewPenalty(raw);
-  const pen = calculateCrewPenalty().penalty;
-  let msg = `${label}: 1d20(${die}) + ${modifier}${bonusNote} = ${raw}`;
-  if (pen > 0) msg += ` → penalidade -${pen}% → ${final}`;
-  addLog(msg, "roll");
-  let changed = pct > 0 || pen > 0;
-  if (shipState.temp.stabilized) { shipState.temp.stabilized = false; changed = true; }
-  if (changed) renderAll();
-  return { die, raw, final };
+/* --------------------------------------------------
+   SISTEMA DE TESTES — 1d100 (rolar MENOR que o valor-alvo = sucesso)
+   O personagem opera, a nave modifica, o 1d100 decide.
+   -------------------------------------------------- */
+
+/* rollD100 — rola um único d100 (1 a 100) */
+function rollD100() {
+  return Math.floor(Math.random() * 100) + 1;
 }
 
-/* applyCrewPenalty — aplica a penalidade percentual de tripulação a um resultado */
-function applyCrewPenalty(result) {
-  const pen = calculateCrewPenalty().penalty;
-  if (pen <= 0) return result;
-  return Math.floor(result * (1 - pen / 100));
+/* isSuccessD100 — sucesso somente se o resultado for ESTRITAMENTE menor que o alvo */
+function isSuccessD100(roll, target) {
+  return roll < target;
+}
+
+/* applyCrewPenaltyToTarget — reduz o valor-alvo pela penalidade percentual de tripulação */
+function applyCrewPenaltyToTarget(target, penaltyPercent) {
+  if (!penaltyPercent || penaltyPercent <= 0) return target;
+  return Math.floor(target * (1 - penaltyPercent / 100));
+}
+
+/* clampTarget — mantém o valor-alvo entre 1 e 95 */
+function clampTarget(target) {
+  return Math.max(1, Math.min(target, 95));
+}
+
+/* getShipSystemBonus — converte o valor de um sistema da nave em bônus de alvo */
+function getShipSystemBonus(systemName, value) {
+  const numericValue = Number(value) || 0;
+
+  if (systemName === "armament") {
+    if (numericValue >= 100) return 25;
+    if (numericValue >= 80) return 20;
+    if (numericValue >= 60) return 15;
+    if (numericValue >= 40) return 10;
+    return 5;
+  }
+
+  // manobrabilidade, energia e integridade
+  if (numericValue >= 90) return 20;
+  if (numericValue >= 70) return 15;
+  if (numericValue >= 50) return 10;
+  if (numericValue >= 30) return 5;
+  return 0;
+}
+
+/* getPilotingAttributeValue — escolhe Força, Mente ou o maior dos dois */
+function getPilotingAttributeValue(forceValue, mindValue, mode) {
+  const force = Number(forceValue) || 0;
+  const mind = Number(mindValue) || 0;
+
+  if (mode === "mind") return { attributeName: "Mente", value: mind };
+  if (mode === "best") {
+    if (force >= mind) return { attributeName: "Força", value: force };
+    return { attributeName: "Mente", value: mind };
+  }
+  return { attributeName: "Força", value: force };
+}
+
+/* getD100ResultGrade — grau opcional do resultado (apenas informativo) */
+function getD100ResultGrade(roll, target) {
+  if (roll === 1) return "SUCESSO CRÍTICO";
+  if (roll >= 95) return "FALHA CRÍTICA";
+  if (roll < Math.floor(target / 2)) return "SUCESSO FORTE";
+  if (roll < target) return "SUCESSO";
+  return "FALHA";
+}
+
+/* rollShipPercentTest — teste padrão de nave em 1d100
+   Valor-Alvo = Atributo do Operador + Bônus do Sistema da Nave + Modificador
+   (depois bônus temporário de reserva, depois penalidade de tripulação, depois clamp) */
+function rollShipPercentTest({
+  label,
+  operatorName,
+  characterAttributeName,
+  characterAttributeValue,
+  shipSystemName,
+  shipSystemValue,
+  situationalModifier = 0,
+  crewPenaltyPercent = 0,
+  applyCrewPenalty = true,
+  temporaryBonusPercent = 0
+}) {
+  const attributeValue = Number(characterAttributeValue) || 0;
+  const systemValue = Number(shipSystemValue) || 0;
+  const modifier = Number(situationalModifier) || 0;
+
+  const shipSystemBonus = shipSystemName && shipSystemName !== "none"
+    ? getShipSystemBonus(shipSystemName, systemValue)
+    : 0;
+
+  let rawTarget = attributeValue + shipSystemBonus + modifier;
+
+  if (temporaryBonusPercent && temporaryBonusPercent > 0) {
+    rawTarget = Math.floor(rawTarget * (1 + temporaryBonusPercent / 100));
+  }
+
+  const penalizedTarget = applyCrewPenalty
+    ? applyCrewPenaltyToTarget(rawTarget, crewPenaltyPercent)
+    : rawTarget;
+
+  const finalTarget = clampTarget(penalizedTarget);
+  const roll = rollD100();
+  playRollSound();
+  const success = isSuccessD100(roll, finalTarget);
+  const grade = getD100ResultGrade(roll, finalTarget);
+
+  const result = {
+    label,
+    operatorName,
+    characterAttributeName,
+    characterAttributeValue: attributeValue,
+    shipSystemName,
+    shipSystemLabel: SHIP_SYSTEM_LABELS[shipSystemName] || "Nenhum",
+    shipSystemValue: systemValue,
+    shipSystemBonus,
+    situationalModifier: modifier,
+    crewPenaltyPercent: applyCrewPenalty ? crewPenaltyPercent : 0,
+    temporaryBonusPercent,
+    rawTarget,
+    finalTarget,
+    roll,
+    success,
+    grade
+  };
+
+  addLog(
+    `${label} | Operador: ${operatorName || "Não informado"} | ${characterAttributeName}: ${attributeValue} | Sistema: ${result.shipSystemLabel}${systemValue ? " " + systemValue : ""} | Bônus Nave: +${shipSystemBonus} | Mod.: ${modifier >= 0 ? "+" : ""}${modifier}${temporaryBonusPercent > 0 ? " | Reserva: +" + temporaryBonusPercent + "%" : ""}${result.crewPenaltyPercent > 0 ? " | Tripulação: -" + result.crewPenaltyPercent + "%" : ""} | Alvo Final: ${finalTarget} | 1d100: ${roll} | ${success ? "SUCESSO" : "FALHA"}`,
+    success ? "success" : "danger"
+  );
+
+  return result;
+}
+
+/* SHIP_SYSTEM_LABELS — rótulos amigáveis dos sistemas da nave */
+const SHIP_SYSTEM_LABELS = {
+  armament: "Armamento",
+  maneuverability: "Manobrabilidade",
+  energy: "Energia",
+  integrity: "Integridade",
+  none: "Nenhum"
+};
+
+/* rollWeaponAttack — ataque com arma da nave: Mente do operador + bônus de Armamento */
+function rollWeaponAttack({
+  weaponName,
+  operatorName,
+  operatorMind,
+  shipArmament,
+  situationalModifier = 0,
+  crewPenaltyPercent = 0,
+  applyCrewPenalty = true,
+  temporaryBonusPercent = 0
+}) {
+  return rollShipPercentTest({
+    label: `Ataque com ${weaponName || "Arma da Nave"}`,
+    operatorName,
+    characterAttributeName: "Mente",
+    characterAttributeValue: operatorMind,
+    shipSystemName: "armament",
+    shipSystemValue: shipArmament,
+    situationalModifier,
+    crewPenaltyPercent,
+    applyCrewPenalty,
+    temporaryBonusPercent
+  });
+}
+
+/* rollPilotingTest — teste de pilotagem: Força ou Mente + bônus de Manobrabilidade */
+function rollPilotingTest({
+  label,
+  pilotName,
+  pilotForce,
+  pilotMind,
+  pilotingMode,
+  shipManeuverability,
+  situationalModifier = 0,
+  crewPenaltyPercent = 0,
+  applyCrewPenalty = true,
+  temporaryBonusPercent = 0
+}) {
+  const selectedAttribute = getPilotingAttributeValue(pilotForce, pilotMind, pilotingMode);
+
+  return rollShipPercentTest({
+    label,
+    operatorName: pilotName,
+    characterAttributeName: selectedAttribute.attributeName,
+    characterAttributeValue: selectedAttribute.value,
+    shipSystemName: "maneuverability",
+    shipSystemValue: shipManeuverability,
+    situationalModifier,
+    crewPenaltyPercent,
+    applyCrewPenalty,
+    temporaryBonusPercent
+  });
+}
+
+/* formatWeaponResultLine — linha curta para o mini-log da arma */
+function formatWeaponResultLine(res) {
+  return `ATAQUE (${res.label.replace(/^Ataque com /, "")}): Mente(${res.characterAttributeValue}) + Armamento(+${res.shipSystemBonus})${res.situationalModifier ? ` ${res.situationalModifier >= 0 ? "+" : ""}${res.situationalModifier}` : ""} → Alvo ${res.finalTarget} | 1d100: ${res.roll} → ${res.success ? "SUCESSO" : "FALHA"} (${res.grade})`;
+}
+
+/* renderTestResult — preenche o painel de resultado do teste na aba de combate */
+function renderTestResult(res) {
+  const box = document.getElementById("cbTestResult");
+  if (!box) return;
+  const sign = n => (n >= 0 ? "+" : "") + n;
+  box.className = "panel test-result " + (res.success ? "result-success" : "result-failure");
+  box.innerHTML = `
+    <div class="test-result-head">
+      <span class="test-result-label">${res.label}</span>
+      <span class="test-result-verdict ${res.success ? "ok" : "fail"}">${res.success ? "SUCESSO" : "FALHA"}</span>
+    </div>
+    <ul class="test-result-grid">
+      <li><span>Operador</span><strong>${res.operatorName || "—"}</strong></li>
+      <li><span>Atributo</span><strong>${res.characterAttributeName} ${res.characterAttributeValue}</strong></li>
+      <li><span>Sistema da Nave</span><strong>${res.shipSystemLabel}${res.shipSystemValue ? " " + res.shipSystemValue : ""}</strong></li>
+      <li><span>Bônus da Nave</span><strong>+${res.shipSystemBonus}</strong></li>
+      <li><span>Modificador</span><strong>${sign(res.situationalModifier)}</strong></li>
+      <li><span>Reserva</span><strong>${res.temporaryBonusPercent > 0 ? "+" + res.temporaryBonusPercent + "%" : "—"}</strong></li>
+      <li><span>Penalidade Tripulação</span><strong>${res.crewPenaltyPercent > 0 ? "-" + res.crewPenaltyPercent + "%" : "0%"}</strong></li>
+      <li><span>Valor-Alvo Final</span><strong>${res.finalTarget}</strong></li>
+      <li><span>1d100</span><strong class="test-roll">${res.roll}</strong></li>
+      <li><span>Resultado</span><strong>${res.grade}</strong></li>
+    </ul>
+  `;
+  flashElement(box);
+}
+
+/* helpers de contexto do operador para os testes da aba de combate */
+function operatorSituationalMod() { return Number(shipState.operator.modificador || 0); }
+function operatorAppliesPenalty() { return shipState.operator.aplicarPenalidade !== false; }
+function currentCrewPenaltyPercent() { return calculateCrewPenalty().penalty; }
+
+/* runPilotingAction — executa um teste de pilotagem (Força/Mente + Manobrabilidade) */
+function runPilotingAction(label) {
+  const tempPct = consumeTempPercent("maneuver");
+  const res = rollPilotingTest({
+    label,
+    pilotName: shipState.operator.nome,
+    pilotForce: shipState.operator.forca,
+    pilotMind: shipState.operator.mente,
+    pilotingMode: shipState.operator.modoPilotagem,
+    shipManeuverability: shipState.attributes.manobrabilidade,
+    situationalModifier: operatorSituationalMod(),
+    crewPenaltyPercent: currentCrewPenaltyPercent(),
+    applyCrewPenalty: operatorAppliesPenalty(),
+    temporaryBonusPercent: tempPct
+  });
+  renderTestResult(res);
+  renderAll();
+  return res;
+}
+
+/* runSystemTest — teste de sistema da nave: atributo escolhido (Maior/Força/Mente) + bônus do sistema */
+function runSystemTest(label, systemName, systemValue) {
+  const attr = getPilotingAttributeValue(shipState.operator.forca, shipState.operator.mente, shipState.operator.modoPilotagem);
+  const res = rollShipPercentTest({
+    label,
+    operatorName: shipState.operator.nome,
+    characterAttributeName: attr.attributeName,
+    characterAttributeValue: attr.value,
+    shipSystemName: systemName,
+    shipSystemValue: systemValue,
+    situationalModifier: operatorSituationalMod(),
+    crewPenaltyPercent: currentCrewPenaltyPercent(),
+    applyCrewPenalty: operatorAppliesPenalty(),
+    temporaryBonusPercent: 0
+  });
+  renderTestResult(res);
+  renderAll();
+  return res;
 }
 
 /* --------------------------------------------------
@@ -229,8 +483,7 @@ function applyCrewPenalty(result) {
    -------------------------------------------------- */
 
 /* applyDamage — dano atinge escudo (extra primeiro), depois integridade */
-function applyDamage(amount) {
-  amount = Math.max(0, Math.floor(amount || 0));
+function applyDamage(amount) {  amount = Math.max(0, Math.floor(amount || 0));
   if (amount === 0) return;
   let restante = amount;
   const c = shipState.current;
@@ -326,11 +579,11 @@ function spendSystemReserve(effect) {
     }
     case "Impulsionar Motores":
       shipState.temp.nextManeuverBonus = 20;
-      detail = "+20% no pr\u00f3ximo teste de Manobrabilidade.";
+      detail = "+20% no Valor-Alvo do pr\u00f3ximo teste de pilotagem.";
       break;
     case "Alimentar Armas":
       shipState.temp.nextArmamentBonus = 20;
-      detail = "+20% no pr\u00f3ximo teste de Armamento.";
+      detail = "+20% no Valor-Alvo do pr\u00f3ximo ataque com arma da nave.";
       break;
     case "Sobrecarregar Disparo":
       shipState.temp.nextDamageBonusDice = 2;
@@ -511,22 +764,24 @@ function renderWeapons() {
     // botões
     node.querySelector("[data-remove]").addEventListener("click", () => removeWeapon(w.id));
     node.querySelector("[data-roll-attack]").addEventListener("click", () => {
-      const armBonus = Math.floor(shipState.attributes.armamento / 10);
-      const die = rollDie(20);
-      const mod = Number(w.menteOperador) + armBonus + Number(w.bonusMira) - Number(w.penalidade);
-      let raw = die + mod;
-      // bônus temporário "Alimentar Armas" (+20%)
-      let bonusNote = "";
-      const pct = consumeTempPercent("armament");
-      if (pct > 0) { raw = Math.floor(raw * (1 + pct / 100)); bonusNote = ` +${pct}% (reserva)`; }
-      // penalidade de tripulação insuficiente
-      const finalTotal = applyCrewPenalty(raw);
-      const pen = calculateCrewPenalty().penalty;
-      let out = `ATAQUE (${w.nome || "arma"}): 1d20(${die}) + Mente(${w.menteOperador}) + Arm(${armBonus}) + Mira(${w.bonusMira}) - Pen(${w.penalidade})${bonusNote} = ${raw}`;
-      if (pen > 0) out += ` → tripulação -${pen}% → ${finalTotal}`;
-      animateRollResult(node.querySelector("[data-weapon-result]"), out);
-      addLog(out, "weapon");
-      if (pct > 0) renderAll();
+      // bônus temporário "Alimentar Armas" (+20% no alvo) — consumido ao atacar
+      const tempPct = consumeTempPercent("armament");
+      const crew = calculateCrewPenalty();
+      // bônus de mira e penalidade ativa da arma entram como modificador situacional
+      const weaponMod = Number(w.bonusMira) - Number(w.penalidade);
+      const res = rollWeaponAttack({
+        weaponName: w.nome,
+        operatorName: shipState.operator.nome,
+        operatorMind: w.menteOperador,
+        shipArmament: shipState.attributes.armamento,
+        situationalModifier: weaponMod + Number(shipState.operator.modificador || 0),
+        crewPenaltyPercent: crew.penalty,
+        applyCrewPenalty: shipState.operator.aplicarPenalidade !== false,
+        temporaryBonusPercent: tempPct
+      });
+      animateRollResult(node.querySelector("[data-weapon-result]"), formatWeaponResultLine(res));
+      renderTestResult(res);
+      renderAll();
     });
     node.querySelector("[data-roll-damage]").addEventListener("click", () => {
       let expr = w.dadosDano;
@@ -1145,8 +1400,8 @@ function renderTempFlags() {
   if (!box) return;
   box.innerHTML = "";
   const t = shipState.temp;
-  if (t.nextManeuverBonus) box.appendChild(makeAlert("success", `Ativo: +${t.nextManeuverBonus}% no próximo teste de Manobrabilidade.`));
-  if (t.nextArmamentBonus) box.appendChild(makeAlert("success", `Ativo: +${t.nextArmamentBonus}% no próximo teste de Armamento.`));
+  if (t.nextManeuverBonus) box.appendChild(makeAlert("success", `Ativo: +${t.nextManeuverBonus}% no Valor-Alvo do próximo teste de pilotagem.`));
+  if (t.nextArmamentBonus) box.appendChild(makeAlert("success", `Ativo: +${t.nextArmamentBonus}% no Valor-Alvo do próximo ataque com arma da nave.`));
   if (t.nextDamageBonusDice) box.appendChild(makeAlert("success", `Ativo: +${t.nextDamageBonusDice} Dados de Dano no próximo ataque.`));
   if (t.stabilized) box.appendChild(makeAlert("warning", "Sistemas estabilizados: uma penalidade simples será removida nesta rodada."));
 }
@@ -1205,6 +1460,7 @@ function applyUiModes() {
   document.body.classList.toggle("combat-mode", shipState.ui.combatMode);
   document.body.classList.toggle("workshop-mode", shipState.ui.workshopMode);
   document.body.classList.toggle("blackmarket-mode", shipState.ui.blackMarketMode);
+  document.body.classList.toggle("lite-mode", shipState.ui.liteMode);
 
   setModeButton("combat", shipState.ui.combatMode);
   setModeButton("workshop", shipState.ui.workshopMode);
@@ -1215,6 +1471,13 @@ function applyUiModes() {
     sndBtn.textContent = "Som de Terminal: " + (shipState.ui.soundEnabled ? "ON" : "OFF");
     sndBtn.classList.toggle("active", shipState.ui.soundEnabled);
     sndBtn.setAttribute("aria-pressed", String(shipState.ui.soundEnabled));
+  }
+
+  const liteBtn = document.getElementById("liteToggleBtn");
+  if (liteBtn) {
+    liteBtn.textContent = "Modo Leve: " + (shipState.ui.liteMode ? "ON" : "OFF");
+    liteBtn.classList.toggle("active", shipState.ui.liteMode);
+    liteBtn.setAttribute("aria-pressed", String(shipState.ui.liteMode));
   }
 
   const banner = document.getElementById("modeBanner");
@@ -1321,6 +1584,14 @@ function playSuccessSound()  { playBeep(660, 90, "triangle"); }
 function playAlertSound()    { playBeep(300, 140, "sawtooth"); }
 function playErrorSound()    { playBeep(160, 180, "sawtooth"); }
 function playRollSound()     { playBeep(520, 70, "square"); }
+
+/* toggleLiteMode — liga/desliga o Modo Leve (desativa efeitos visuais pesados) */
+function toggleLiteMode() {
+  shipState.ui.liteMode = !shipState.ui.liteMode;
+  applyUiModes();
+  addLog(shipState.ui.liteMode ? "Modo Leve ativado — efeitos visuais reduzidos." : "Modo Leve desativado.", "system");
+  saveSilent();
+}
 
 /* toggleTerminalSound — liga/desliga sons de interface */
 function toggleTerminalSound() {
@@ -1442,6 +1713,8 @@ function bindAllToState() {
     inp.value = shipState.attributes[inp.dataset.attr];
   });
   document.getElementById("pilotToggle").checked = shipState.creation.hasPilot;
+  const crewPenaltyChk = document.getElementById("cbApplyCrewPenalty");
+  if (crewPenaltyChk) crewPenaltyChk.checked = shipState.operator.aplicarPenalidade !== false;
   renderWeapons();
   renderModifications();
   renderCrew();
@@ -1495,6 +1768,12 @@ function initApp() {
     else if (mode === "workshop") toggleWorkshopMode();
     else if (mode === "blackmarket") toggleBlackMarketMode();
     else if (mode === "sound") toggleTerminalSound();
+    else if (mode === "lite") toggleLiteMode();
+  });
+
+  // ---- Pausar animações de fundo quando a aba não está visível ----
+  document.addEventListener("visibilitychange", () => {
+    document.body.classList.toggle("bg-paused", document.hidden);
   });
 
   // ---- Relógio do terminal ----
@@ -1579,12 +1858,22 @@ function initApp() {
   document.getElementById("cbApplyDamage").addEventListener("click", () => { applyDamage(amt()); document.getElementById("combatAmount").value = ""; });
   document.getElementById("cbRepair").addEventListener("click", () => { repairIntegrity(amt()); document.getElementById("combatAmount").value = ""; });
   document.getElementById("cbRecharge").addEventListener("click", () => { restoreShield(amt()); document.getElementById("combatAmount").value = ""; });
-  document.getElementById("cbRollAttack").addEventListener("click", () => rollD20WithModifier(Math.floor(shipState.attributes.armamento / 10), "Ataque da Nave", "armament"));
-  document.getElementById("cbRollManeuver").addEventListener("click", () => rollD20WithModifier(Math.floor(shipState.attributes.manobrabilidade / 10), "Manobrabilidade", "maneuver"));
-  document.getElementById("cbRollEvasion").addEventListener("click", () => rollD20WithModifier(Math.floor(shipState.attributes.manobrabilidade / 10), "Evasão", "maneuver"));
-  document.getElementById("cbRollChase").addEventListener("click", () => rollD20WithModifier(Math.floor(shipState.attributes.manobrabilidade / 10), "Perseguição", "maneuver"));
-  document.getElementById("cbRollLanding").addEventListener("click", () => rollD20WithModifier(Math.floor(shipState.attributes.manobrabilidade / 10), "Pouso Perigoso", "maneuver"));
-  document.getElementById("cbRollJump").addEventListener("click", () => rollD20WithModifier(Math.floor(shipState.attributes.energia / 10), "Salto Hiperespacial"));
+  // Pilotagem (Força/Mente + Manobrabilidade)
+  document.getElementById("cbRollPiloting").addEventListener("click", () => {
+    const action = document.getElementById("cbPilotAction").value || "Pilotagem";
+    runPilotingAction(action);
+  });
+  // Fuga com Salto Desesperado também é pilotagem (Força/Mente + Manobrabilidade)
+  document.getElementById("cbDesperateJump").addEventListener("click", () => runPilotingAction("Fuga com Salto Desesperado"));
+  // Testes de sistema
+  document.getElementById("cbCalcJump").addEventListener("click", () => runSystemTest("Cálculo de Salto", "energy", shipState.attributes.energia));
+  document.getElementById("cbSensors").addEventListener("click", () => runSystemTest("Sensores", "energy", shipState.attributes.energia));
+  document.getElementById("cbShieldStabilize").addEventListener("click", () => runSystemTest("Estabilizar Escudos", "energy", shipState.attributes.energia));
+  document.getElementById("cbRepairTest").addEventListener("click", () => runSystemTest("Reparo Emergencial", "none", 0));
+  document.getElementById("cbApplyCrewPenalty").addEventListener("change", e => {
+    shipState.operator.aplicarPenalidade = e.target.checked;
+    saveSilent();
+  });
   document.getElementById("cbSpendReserve").addEventListener("click", () => spendSystemReserve("Reforçar Escudos"));
   document.getElementById("cbClearLog").addEventListener("click", clearLog);
 

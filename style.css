@@ -1089,6 +1089,117 @@ select {
   color: var(--reactor-blue);
 }
 
+/* ---------- TESTES 1d100 (OPERADOR / PILOTAGEM / SISTEMAS) ---------- */
+.operator-panel {
+  border-left: 3px solid var(--reactor-blue);
+}
+.test-panel {
+  border-left: 3px solid var(--terminal-yellow);
+}
+.checkbox-group {
+  display: flex;
+  align-items: flex-end;
+}
+.checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+  letter-spacing: 0.3px;
+}
+.checkbox-label input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--reactor-blue);
+}
+.inline-input.wide {
+  max-width: 320px;
+  flex: 1 1 220px;
+}
+
+.test-result {
+  font-family: "Consolas", monospace;
+  border-top: 2px solid var(--border-light);
+}
+.test-result.empty {
+  color: var(--text-faint);
+  font-size: 0.82rem;
+  letter-spacing: 0.5px;
+  text-align: center;
+}
+.test-result.result-success {
+  border-left: 3px solid var(--system-green);
+  box-shadow: inset 0 0 0 1px rgba(70, 200, 120, 0.15);
+}
+.test-result.result-failure {
+  border-left: 3px solid var(--alert-red);
+  box-shadow: inset 0 0 0 1px rgba(220, 70, 70, 0.15);
+}
+.test-result-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-dim);
+}
+.test-result-label {
+  font-size: 0.95rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-primary);
+}
+.test-result-verdict {
+  font-weight: 700;
+  letter-spacing: 2px;
+  padding: 3px 12px;
+  border: 1px solid currentColor;
+}
+.test-result-verdict.ok {
+  color: var(--system-green);
+}
+.test-result-verdict.fail {
+  color: var(--alert-red);
+}
+.test-result-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px 18px;
+}
+.test-result-grid li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 0;
+  border-bottom: 1px dashed var(--border-dim);
+}
+.test-result-grid li span {
+  font-size: 0.68rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+.test-result-grid li strong {
+  font-size: 0.95rem;
+  color: var(--text-primary);
+}
+.test-result-grid li strong.test-roll {
+  color: var(--terminal-yellow);
+  font-size: 1.15rem;
+}
+.test-result-rule {
+  margin-top: 12px;
+  font-size: 0.72rem;
+  color: var(--text-faint);
+  letter-spacing: 0.4px;
+}
+
 /* ---------- MARCA DE TOOLTIP ---------- */
 .tip-mark {
   display: inline-flex;
@@ -1466,6 +1577,45 @@ body.blackmarket-mode .tab-button[data-tab="modificacoes"] {
   .tech-card {
     box-shadow: none;
   }
+}
+
+/* ==================================================
+   MODO LEVE — desempenho (desliga efeitos pesados)
+   ================================================== */
+body.lite-mode::before {
+  display: none;
+}
+body.lite-mode::after {
+  animation: none;
+  mix-blend-mode: normal;
+  background: radial-gradient(
+    circle at 50% 50%,
+    transparent 70%,
+    rgba(0, 0, 0, 0.45) 100%
+  );
+}
+body.lite-mode .terminal-flicker,
+body.lite-mode .system-indicator.ok i,
+body.lite-mode .system-indicator.warn i,
+body.lite-mode .system-indicator.alert i {
+  animation: none !important;
+}
+body.lite-mode .card,
+body.lite-mode .tech-card,
+body.lite-mode .panel,
+body.lite-mode .system-indicator.ok i,
+body.lite-mode .system-indicator.warn i,
+body.lite-mode .system-indicator.alert i {
+  box-shadow: none;
+}
+
+/* ==================================================
+   PAUSA DE FUNDO — quando a aba está em segundo plano
+   ================================================== */
+body.bg-paused *,
+body.bg-paused *::before,
+body.bg-paused *::after {
+  animation-play-state: paused !important;
 }
 
 /* ==================================================
